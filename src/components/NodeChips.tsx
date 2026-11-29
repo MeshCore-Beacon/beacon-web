@@ -110,27 +110,30 @@ export function TypeChip({ typeName }: { typeName: string }) {
 }
 
 const ROLE = {
-  poller: { color: "text-[#ffb454] border-[#ffb454]/55", labelKey: "nodes.poller" },
-  observer: { color: "text-[#c79bff] border-[#c79bff]/55", labelKey: "nodes.observer" },
+  poller: { text: "text-[#ffb454]", border: "border-[#ffb454]/55", labelKey: "nodes.poller" },
+  observer: { text: "text-[#c79bff]", border: "border-[#c79bff]/55", labelKey: "nodes.observer" },
 } as const;
 
 // Outline chip for a role. Glyph only in the list (named for assistive tech and a tooltip), with the
 // word in the panel.
-export function RoleChip({ role, glyphOnly = false }: { role: "poller" | "observer"; glyphOnly?: boolean }) {
+// foreign borrows the dashed neutral outline of the Foreign tag, for rows too narrow for the tag itself.
+export function RoleChip({ role, glyphOnly = false, foreign = false }: { role: "poller" | "observer"; glyphOnly?: boolean; foreign?: boolean }) {
   const { t } = useTranslation();
-  const { color, labelKey } = ROLE[role];
+  const { text, border, labelKey } = ROLE[role];
   const label = t(labelKey);
   if (glyphOnly) {
+    const outside = foreign && role === "poller";
+    const name = outside ? t("nodes.foreignPoller") : label;
     return (
-      <Tooltip label={label}>
-        <span data-chip={role} role="img" aria-label={label} className={`${BASE} px-1 ${color}`}>
+      <Tooltip label={name}>
+        <span data-chip={role} data-foreign={outside || undefined} role="img" aria-label={name} className={`${BASE} px-1 ${text} ${outside ? "border-dashed border-text-muted/60" : border}`}>
           <Glyph name={role} />
         </span>
       </Tooltip>
     );
   }
   return (
-    <span data-chip={role} className={`${BASE} px-2 uppercase ${color}`}>
+    <span data-chip={role} className={`${BASE} px-2 uppercase ${text} ${border}`}>
       <Glyph name={role} />
       {label}
     </span>

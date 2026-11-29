@@ -137,6 +137,15 @@ describe("NodeTable cards", () => {
     expect((await screen.findByText("Heard node")).closest("button")).toHaveTextContent("5m ago");
     expect(screen.getByText("Quiet node").closest("button")).not.toHaveTextContent("ago");
   });
+
+  it("marks a foreign poller on the card", async () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    mount([node({ id: "f", name: "Far", isObserver: true, isPoller: true, isForeignPoller: true })]);
+    const card = (await screen.findByText("Far")).closest("button")!;
+    expect(within(card).getByRole("img", { name: "Foreign poller" })).toHaveClass("border-dashed");
+  });
 });
 
 describe("NodeTable in French", () => {
@@ -298,6 +307,24 @@ describe("NodeTable role icons", () => {
     expect(within(row).getByRole("img", { name: "Observer" })).toBeInTheDocument();
     fireEvent.mouseEnter(pulse.parentElement!);
     expect(screen.getByRole("tooltip")).toHaveTextContent("Poller");
+  });
+
+  it("draws a foreign poller's glyph with the dashed Foreign outline and names it", async () => {
+    mount([node({ id: "f", name: "Far", isObserver: true, isPoller: true, isForeignPoller: true, possiblyForeign: true })]);
+    const row = (await screen.findByText("Far")).closest("tr")!;
+    expect(chips(row)).toEqual(["poller", "observer", "type", "caution"]);
+    const pulse = within(row).getByRole("img", { name: "Foreign poller" });
+    expect(pulse).toHaveClass("border-dashed", "border-text-muted/60", "text-[#ffb454]");
+    expect(row.querySelector('[data-chip="caution"]')).not.toHaveClass("border-dashed");
+    fireEvent.mouseEnter(pulse.parentElement!);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Foreign poller");
+  });
+
+  it("keeps the solid poller glyph when isForeignPoller is absent", async () => {
+    mount([node({ id: "p", name: "Pol", isObserver: true, isPoller: true })]);
+    const pulse = within((await screen.findByText("Pol")).closest("tr")!).getByRole("img", { name: "Poller" });
+    expect(pulse).not.toHaveClass("border-dashed");
+    expect(pulse).not.toHaveAttribute("data-foreign");
   });
 
   it("shows only the eye for an observer-only node", async () => {

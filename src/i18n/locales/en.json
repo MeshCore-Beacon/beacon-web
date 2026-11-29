@@ -447,6 +447,7 @@
       "colLocation": "Location",
       "observer": "Observer",
       "poller": "Poller",
+      "foreignPoller": "Foreign poller",
       "empty": "No nodes",
       "neighbors_one": "{{formatted}} neighbors",
       "neighbors_other": "{{formatted}} neighbors",

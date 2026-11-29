@@ -22,6 +22,7 @@ export interface NodeSummary {
   // map's observer-pip marker variant; observerId, when present, links to that observer's detail.
   isObserver?: boolean;
   isPoller?: boolean; // a poller is always an observer; absent on older servers (treated as false)
+  isForeignPoller?: boolean; // the claim follows another server; absent on older servers and in live updates
   observerId?: string;
   // Server verdict against its configured local border union; absence is unknown/disabled.
   possiblyForeign?: boolean;

@@ -13,6 +13,7 @@ import { Timestamp } from "../../components/Timestamp";
 import { hasMapLocation } from "../map/location";
 import type { NodeObservation, NodeNeighbor } from "./types";
 import { ForeignNodeBadge } from "./ForeignNodeBadge";
+import { ForeignObserverTag } from "./ForeignObserver";
 import { TypeChip, RoleChip, CautionChip } from "../../components/NodeChips";
 import { MeshMapperSection } from "./MeshMapperSection";
 import { Tooltip } from "../../components/Tooltip";
@@ -153,7 +154,7 @@ export function NodeDetailPanel({ nodeId, onClose, onViewObserver, onOpenObserve
   // An observer reports its own readings over MQTT, so it is never polled or requested.
   const observerId = node?.observerId ?? null;
   const isPollerNode = !!observerId && node?.isPoller === true && features.polling;
-  // An observer this server does not manage is not a poller here; it is reached from "Also reported by" on the Poller view.
+  // Older servers mark a foreign poller isPoller false; it is still reached from "Also reported by" on the Poller view.
   const askPoller = isPollerNode || (!!observerId && features.polling && requestedView === "poller");
   const pollerQuery = useNodePoller(nodeId, askPoller);
   const pollerData = pollerQuery.data;
@@ -171,10 +172,12 @@ export function NodeDetailPanel({ nodeId, onClose, onViewObserver, onOpenObserve
   const telemetryInfo = requestBlock ? [t("nodeDetail.telemetry.requestIntro"), t("nodeDetail.telemetry.passwordNotice")] : undefined;
   const LINK = "font-mono text-[11px] text-primary hover:underline";
   // A lone chip sits beside the name; more share a row under it so none wraps off alone.
-  const chipCount = !node ? 0 : 1 + [node.isPoller, node.isObserver || node.isPoller, node.possiblyForeign === true, node.meshmapper?.carpeater].filter(Boolean).length;
+  const foreignPollerTag = !!node?.isPoller && node.isForeignPoller === true;
+  const chipCount = !node ? 0 : 1 + [node.isPoller, foreignPollerTag, node.isObserver || node.isPoller, node.possiblyForeign === true, node.meshmapper?.carpeater].filter(Boolean).length;
   const chips = node && <>
     <TypeChip typeName={node.nodeTypeName} />
     {node.isPoller && <RoleChip role="poller" />}
+    {foreignPollerTag && <ForeignObserverTag />}
     {(node.isObserver || node.isPoller) && <RoleChip role="observer" />}
     <ForeignNodeBadge possiblyForeign={node.possiblyForeign} />
     {node.meshmapper?.carpeater && (

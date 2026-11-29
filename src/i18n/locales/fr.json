@@ -418,6 +418,7 @@
       "colLocation": "Position",
       "observer": "Observateur",
       "poller": "Interrogateur",
+      "foreignPoller": "Interrogateur externe",
       "empty": "Aucun nœud",
       "neighbors_one": "{{formatted}} voisin",
       "neighbors_other": "{{formatted}} voisins",

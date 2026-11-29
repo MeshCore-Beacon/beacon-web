@@ -938,6 +938,13 @@ describe("AtlasCard", () => {
       expect(chips(container.querySelector("[data-card-tags]"))).toEqual(["type", "poller", "observer"]);
     });
 
+    it("puts the Foreign tag after the Poller chip for a foreign poller", async () => {
+      vi.mocked(api.getNode).mockResolvedValue({ ...node, isPoller: true, isForeignPoller: true });
+      const { container } = mount();
+      await screen.findByRole("button", { name: "Renamed repeater" });
+      expect(chips(container.querySelector("[data-card-tags]"))).toEqual(["type", "poller", "foreign-observer", "observer"]);
+    });
+
     it("marks an offline observer pin with a warn dot", async () => {
       vi.mocked(api.getObserver).mockResolvedValue({ ...observer, status: "offline", lastStatusAt: Date.now() - 86_400_000 });
       mount({ pin: { kind: "observer", observerId, name: "Hill listener" }, view: "observer" });

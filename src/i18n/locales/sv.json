@@ -411,6 +411,7 @@
       "colLocation": "Position",
       "observer": "Observatör",
       "poller": "Pollare",
+      "foreignPoller": "Extern pollare",
       "empty": "Inga noder",
       "neighbors_one": "{{formatted}} granne",
       "neighbors_other": "{{formatted}} grannar",

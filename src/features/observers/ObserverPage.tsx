@@ -127,7 +127,7 @@ export function ObserverPage({ wsManager, onAnalyzePacket, onViewNode }: { wsMan
         <div className={`min-h-0 flex-1 overflow-auto ${minimized ? "hidden md:block" : ""}`}>
         {onViewNode && <ObserverNodeRow observerId={id} onViewNode={onViewNode} />}
         <Suspense fallback={<p role="status" className="p-4">{t("common.loading")}</p>}>
-          <ObserverTab range={range} selectedObserverId={id} onSelectObserver={select} wsManager={wsManager} pollerNodeId={pollerNodeId} onViewNode={onViewNode} actions={<>
+          <ObserverTab range={range} selectedObserverId={id} onSelectObserver={select} wsManager={wsManager} pollerNodeId={pollerNodeId} foreignPoller={observerNode?.isForeignPoller === true} onViewNode={onViewNode} actions={<>
             <CopyButton value={share.toString()} label={t("observerPage.copyLinkShort")} copiedLabel={t("observerPage.copied")} ariaLabel={t("observerPage.copyLink")} className="justify-center py-1" />
             <button type="button" onClick={() => comparing ? closeCompare() : compare("")} className={`${ACTION_BUTTON_CLASS} text-center`}>{t(comparing ? "observerCompare.close" : "observerCompare.open")}</button>
           </>} comparison={comparing ? { id: params.getAll("compareWith").length === 1 ? params.get("compareWith") ?? "" : "invalid", until, onSelect: compare, onRefresh: refreshCompare } : undefined} />

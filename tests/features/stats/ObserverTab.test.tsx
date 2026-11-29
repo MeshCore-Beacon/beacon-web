@@ -96,7 +96,7 @@ const activity: ObserverActivity = {
   points: [{ t: Date.now() - 900_000, observations: 9, airtimeMs: 2200, snrAvg: 6.1, snrMin: -1, rssiAvg: -95 }],
 };
 
-function renderTab(props: { pollerNodeId?: string | null; onViewNode?: (id: string) => void } = {}) {
+function renderTab(props: { pollerNodeId?: string | null; foreignPoller?: boolean; onViewNode?: (id: string) => void } = {}) {
   const qc = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={qc}>{children}</QueryClientProvider>
@@ -140,6 +140,15 @@ describe("ObserverTab poller", () => {
     expect(block.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(within(block).getByText("Alpha"));
     expect(onViewNode).toHaveBeenCalledWith("n-a");
+  });
+
+  it("adds the Foreign tag after the header's Poller chip only for a foreign poller", () => {
+    const first = renderTab({ pollerNodeId: "node-1" });
+    expect(document.querySelector("[data-chip='foreign-observer']")).toBeNull();
+    first.unmount();
+    renderTab({ pollerNodeId: "node-1", foreignPoller: true });
+    const header = screen.getByRole("heading", { level: 1, name: "Rooftop" }).parentElement!;
+    expect([...header.querySelectorAll("[data-chip]")].map((c) => c.getAttribute("data-chip"))).toEqual(["poller", "foreign-observer"]);
   });
 
   it("shows neither for an observer that is not a poller", () => {

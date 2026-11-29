@@ -502,6 +502,23 @@ describe("NodeDetailPanel identity chips", () => {
     expect(within(summary).getByText("Observer")).toBeInTheDocument();
   });
 
+  it("puts the Foreign tag after the Poller chip for a foreign poller, apart from the caution chip", async () => {
+    mockGetNode.mockResolvedValue({ ...node, isObserver: true, isPoller: true, isForeignPoller: true, possiblyForeign: true });
+    const { container } = renderPanel();
+    await screen.findByText("Self Node");
+    const row = container.querySelector("[data-chips]") as HTMLElement;
+    expect(order(row)).toEqual(["type", "poller", "foreign-observer", "observer", "caution"]);
+    expect(within(row).getByText("Foreign")).toHaveClass("border-dashed");
+    expect(within(row).getByRole("button", { name: /more information/i })).toBeInTheDocument();
+  });
+
+  it("shows no Foreign tag when isForeignPoller is absent or isPoller is false", async () => {
+    mockGetNode.mockResolvedValue({ ...node, isObserver: true, isForeignPoller: true });
+    const { container } = renderPanel();
+    await screen.findByText("Self Node");
+    expect(order(container.querySelector("[data-summary]") as HTMLElement)).toEqual(["type", "observer"]);
+  });
+
   it("shows no role chips for a node without the flags", async () => {
     const { container } = renderPanel();
     await screen.findByText("Self Node");
