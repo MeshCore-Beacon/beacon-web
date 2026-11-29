@@ -34,10 +34,11 @@ const STATE: Record<string, { dot: string; text: string }> = {
 };
 const UNKNOWN_STATE = { dot: "bg-text-dim", text: "text-text-muted" };
 
-// The Signed chip and the Foreign tag for a poller; nothing when neither applies.
+// The Signed chip for a claim. The Foreign tag only for readings with no claim: a foreign claim is already
+// named by the Foreign poller chip in the header.
 export function PollerClaimTags({ data, className = "" }: { data: NodePoller; className?: string }) {
   const signed = data.claim?.signed === true;
-  const foreign = isForeignPoller(data);
+  const foreign = !data.claim && isForeignPoller(data);
   if (!signed && !foreign) return null;
   return (
     <div data-claim-tags className={`flex flex-wrap items-center gap-2 ${className}`}>
@@ -162,6 +163,11 @@ function TargetCard({ target, onClick, foreign = false }: { target: NodePollerTa
         <span className="ml-auto flex shrink-0 gap-1">
           <span className={`${TAG} ${target.requested ? "bg-primary/8 text-primary" : "bg-text-muted/10 text-text-normal"}`}>{t(target.requested ? "nodeDetail.pollerView.tagRequested" : "nodeDetail.pollerView.tagOwn")}</span>
           {!foreign && <span className={`${TAG} border ${roleClass}`}>{role}</span>}
+          {target.latestReadingSigned === true && (
+            <Tooltip wrap focusable label={t("nodeDetail.pollerView.readingSignedHint")}>
+              <span data-reading-signed className={`${TAG} border border-green/30 bg-green/8 text-green`}>{t("nodeDetail.foreignObserver.signed")}</span>
+            </Tooltip>
+          )}
         </span>
       </div>
       {target.state !== "" && (
@@ -175,14 +181,7 @@ function TargetCard({ target, onClick, foreign = false }: { target: NodePollerTa
         <Stat label="SNR" className={signal}>{formatSnr(target.claimedSnr)}</Stat>
         {/* Uncoloured: the SNR beside it is the claim's, not this reading's, and there is no RSSI scale. */}
         <Stat label={t("nodeDetail.pollerView.rssi")}>{formatRssi(target.latestReadingRssi)}</Stat>
-        <Stat label={t("nodeDetail.pollerView.reading")}>
-          {ago(target.latestReadingAt)}
-          {target.latestReadingSigned === true && (
-            <Tooltip wrap focusable label={t("nodeDetail.pollerView.readingSignedHint")} className="ml-1.5">
-              <span data-reading-signed className="text-[11px] text-green"><span aria-hidden>{"✓"} </span>{t("nodeDetail.pollerView.readingSigned")}</span>
-            </Tooltip>
-          )}
-        </Stat>
+        <Stat label={t("nodeDetail.pollerView.reading")}>{ago(target.latestReadingAt)}</Stat>
       </div>
       <div className="mt-1.5 font-mono text-[11px] text-text-muted">
         {target.evidenceCount > 0

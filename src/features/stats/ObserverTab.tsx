@@ -8,7 +8,6 @@ import { ObserverComparison } from "../observers/ObserverComparison";
 import { ObserverPoller } from "../observers/ObserverPoller";
 import { ObserverSummary } from "../observers/ObserverSummary";
 import { RoleChip } from "../../components/NodeChips";
-import { ForeignObserverTag } from "../nodes/ForeignObserver";
 import { useChartColors } from "./chartTheme";
 import { activityParamsFor, useObserver, useObserverActivity, useObserverTelemetry } from "./useTelemetry";
 import {
@@ -154,7 +153,7 @@ export function ObserverTab({ range, selectedObserverId, wsManager, comparison, 
         points={points}
         pending={heardLoading || (!heardData && activity.isError)}
         actions={actions}
-        badges={pollerNodeId ? <><RoleChip role="poller" />{foreignPoller && <ForeignObserverTag />}</> : undefined}
+        badges={pollerNodeId ? <RoleChip role="poller" foreign={foreignPoller} /> : undefined}
       />
       {pollerNodeId && <ObserverPoller key={pollerNodeId} nodeId={pollerNodeId} onViewNode={onViewNode} />}
       {comparison && <ObserverComparison observerA={observer.data} activityA={heardData} range={range} observerBId={comparison.id} until={comparison.until} onSelect={comparison.onSelect} onRefresh={() => {

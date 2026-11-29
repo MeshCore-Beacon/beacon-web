@@ -320,7 +320,6 @@
         "lastReply": "Dernière réponse",
         "reading": "Mesure",
         "rssi": "RSSI",
-        "readingSigned": "signée",
         "readingSignedHint": "Cette mesure a été signée par l’observateur avec sa propre clé, et ce site a vérifié la signature. Cela confirme qu’elle vient bien de cet observateur et n’a pas été modifiée en chemin.",
         "never": "jamais",
         "evidence_one": "{{count}} annonce reçue, {{snr}} dB",

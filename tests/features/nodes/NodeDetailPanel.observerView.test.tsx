@@ -179,7 +179,8 @@ describe("NodeDetailPanel Poller view", () => {
     expect(await screen.findByText("Far Repeater")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Poller", pressed: true })).toBeInTheDocument();
     expect(screen.getByText("Signed")).toBeInTheDocument();
-    expect(screen.getByText("Foreign")).toBeInTheDocument();
+    // The header chip names it foreign; the slots section does not say it again.
+    expect(document.querySelector("[data-claim-tags] [data-chip=foreign-observer]")).toBeNull();
     expect(screen.getByText("follows other.example.org")).toBeInTheDocument();
     expect(screen.queryByText("Not assigned")).not.toBeInTheDocument();
     expect(screen.queryByText("Requests")).not.toBeInTheDocument();

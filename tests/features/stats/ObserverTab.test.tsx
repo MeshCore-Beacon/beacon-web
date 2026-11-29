@@ -142,13 +142,14 @@ describe("ObserverTab poller", () => {
     expect(onViewNode).toHaveBeenCalledWith("n-a");
   });
 
-  it("adds the Foreign tag after the header's Poller chip only for a foreign poller", () => {
+  it("names a foreign poller on the header's one chip", () => {
     const first = renderTab({ pollerNodeId: "node-1" });
-    expect(document.querySelector("[data-chip='foreign-observer']")).toBeNull();
+    expect(document.querySelector("[data-chip='poller']")).toHaveTextContent(/^Poller$/);
     first.unmount();
     renderTab({ pollerNodeId: "node-1", foreignPoller: true });
     const header = screen.getByRole("heading", { level: 1, name: "Rooftop" }).parentElement!;
-    expect([...header.querySelectorAll("[data-chip]")].map((c) => c.getAttribute("data-chip"))).toEqual(["poller", "foreign-observer"]);
+    expect([...header.querySelectorAll("[data-chip]")].map((c) => c.getAttribute("data-chip"))).toEqual(["poller"]);
+    expect(header.querySelector("[data-chip='poller']")).toHaveTextContent("Foreign poller");
   });
 
   it("shows neither for an observer that is not a poller", () => {

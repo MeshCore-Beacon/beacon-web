@@ -173,7 +173,7 @@ describe("NodePollerSection repeaters", () => {
     }
   });
 
-  it("marks a signed reading with a described tip, and nothing otherwise", async () => {
+  it("gives a signed reading a Signed chip beside the card's tags, and nothing otherwise", async () => {
     mount(poller({ targets: [
       target({ latestReadingSigned: true }),
       target({ nodeId: "n-b", publicKey: key("b"), name: "Bravo", latestReadingSigned: false }),
@@ -181,10 +181,10 @@ describe("NodePollerSection repeaters", () => {
     ] }));
     await screen.findByText("Alpha");
     const mark = card("Alpha").querySelector("[data-reading-signed]") as HTMLElement;
-    expect(mark).toHaveTextContent("\u2713 signed");
+    expect(mark).toHaveTextContent(/^Signed$/);
     expect(mark).toHaveClass("text-green");
-    expect(mark.querySelector("[aria-hidden]")).toHaveTextContent("\u2713");
-    expect(within(card("Alpha")).getByText("Reading").nextElementSibling).toContainElement(mark);
+    expect(within(card("Alpha")).getByText("Own").parentElement).toContainElement(mark);
+    expect(within(card("Alpha")).getByText("Reading").nextElementSibling).not.toContainElement(mark);
     const trigger = mark.parentElement!;
     expect(trigger).toHaveAttribute("tabindex", "0");
     expect(trigger).toHaveAccessibleDescription(/signed by the observer with its own key/);

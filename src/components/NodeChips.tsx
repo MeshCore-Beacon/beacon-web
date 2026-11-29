@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { InfoTip } from "./InfoTip";
 import { Tooltip } from "./Tooltip";
 
 // One chip style for a node's identity: type (tinted), role (outline) and caution (outline). Shared by
@@ -116,7 +117,7 @@ const ROLE = {
 
 // Outline chip for a role. Glyph only in the list (named for assistive tech and a tooltip), with the
 // word in the panel.
-// foreign borrows the dashed neutral outline of the Foreign tag, for rows too narrow for the tag itself.
+// foreign is a poller this server does not manage: the dashed neutral outline of the Foreign tag, and its info tip on the full chip.
 export function RoleChip({ role, glyphOnly = false, foreign = false }: { role: "poller" | "observer"; glyphOnly?: boolean; foreign?: boolean }) {
   const { t } = useTranslation();
   const { text, border, labelKey } = ROLE[role];
@@ -130,6 +131,17 @@ export function RoleChip({ role, glyphOnly = false, foreign = false }: { role: "
           <Glyph name={role} />
         </span>
       </Tooltip>
+    );
+  }
+  if (foreign && role === "poller") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1">
+        <span data-chip={role} data-foreign className={`${BASE} px-2 uppercase ${text} border-dashed border-text-muted/60`}>
+          <Glyph name={role} />
+          {t("nodes.foreignPoller")}
+        </span>
+        <InfoTip text={t("nodeDetail.foreignObserver.info")} />
+      </span>
     );
   }
   return (

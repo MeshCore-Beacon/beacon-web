@@ -502,13 +502,14 @@ describe("NodeDetailPanel identity chips", () => {
     expect(within(summary).getByText("Observer")).toBeInTheDocument();
   });
 
-  it("puts the Foreign tag after the Poller chip for a foreign poller, apart from the caution chip", async () => {
+  it("names a foreign poller on one dashed chip with its info tip, apart from the caution chip", async () => {
     mockGetNode.mockResolvedValue({ ...node, isObserver: true, isPoller: true, isForeignPoller: true, possiblyForeign: true });
     const { container } = renderPanel();
     await screen.findByText("Self Node");
     const row = container.querySelector("[data-chips]") as HTMLElement;
-    expect(order(row)).toEqual(["type", "poller", "foreign-observer", "observer", "caution"]);
-    expect(within(row).getByText("Foreign")).toHaveClass("border-dashed");
+    expect(order(row)).toEqual(["type", "poller", "observer", "caution"]);
+    expect(within(row).getByText("Foreign poller")).toHaveClass("border-dashed");
+    expect(within(row).queryByText("Poller")).not.toBeInTheDocument();
     expect(within(row).getByRole("button", { name: /more information/i })).toBeInTheDocument();
   });
 

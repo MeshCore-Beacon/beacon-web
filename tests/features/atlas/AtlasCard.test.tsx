@@ -938,11 +938,14 @@ describe("AtlasCard", () => {
       expect(chips(container.querySelector("[data-card-tags]"))).toEqual(["type", "poller", "observer"]);
     });
 
-    it("puts the Foreign tag after the Poller chip for a foreign poller", async () => {
+    it("names a foreign poller on one dashed chip", async () => {
       vi.mocked(api.getNode).mockResolvedValue({ ...node, isPoller: true, isForeignPoller: true });
       const { container } = mount();
       await screen.findByRole("button", { name: "Renamed repeater" });
-      expect(chips(container.querySelector("[data-card-tags]"))).toEqual(["type", "poller", "foreign-observer", "observer"]);
+      const tags = container.querySelector("[data-card-tags]")!;
+      expect(chips(tags)).toEqual(["type", "poller", "observer"]);
+      expect(tags.querySelector("[data-chip=poller]")).toHaveTextContent("Foreign poller");
+      expect(tags.querySelector("[data-chip=poller]")).toHaveClass("border-dashed");
     });
 
     it("marks an offline observer pin with a warn dot", async () => {
@@ -1049,7 +1052,7 @@ describe("AtlasCard", () => {
       expect(screen.queryByRole("button", { name: /Change tile/ })).not.toBeInTheDocument();
     });
 
-    it("shows the Signed chip and the Foreign tag above the tiles, and neither for an unsigned claim of this server", async () => {
+    it("shows the Signed chip above the tiles, without repeating Foreign, and nothing for an unsigned claim", async () => {
       const first = mount({ view: "poller" });
       expect(await screen.findByText("3/8")).toBeInTheDocument();
       expect(document.querySelector("[data-claim-tags]")).toBeNull();
@@ -1060,7 +1063,7 @@ describe("AtlasCard", () => {
       expect(await screen.findByText("Signed")).toBeInTheDocument();
       const tags = document.querySelector("[data-claim-tags]")!;
       expect(tags.querySelector("[data-chip=signed]")).toHaveTextContent("Signed");
-      expect(tags.querySelector("[data-chip=foreign-observer]")).toHaveTextContent("Foreign");
+      expect(tags.querySelector("[data-chip=foreign-observer]")).toBeNull();
       expect(screen.getByText("3/8")).toBeInTheDocument();
     });
 

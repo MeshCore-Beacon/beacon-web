@@ -13,7 +13,6 @@ import { Timestamp } from "../../components/Timestamp";
 import { hasMapLocation } from "../map/location";
 import type { NodeObservation, NodeNeighbor } from "./types";
 import { ForeignNodeBadge } from "./ForeignNodeBadge";
-import { ForeignObserverTag } from "./ForeignObserver";
 import { TypeChip, RoleChip, CautionChip } from "../../components/NodeChips";
 import { MeshMapperSection } from "./MeshMapperSection";
 import { Tooltip } from "../../components/Tooltip";
@@ -172,12 +171,10 @@ export function NodeDetailPanel({ nodeId, onClose, onViewObserver, onOpenObserve
   const telemetryInfo = requestBlock ? [t("nodeDetail.telemetry.requestIntro"), t("nodeDetail.telemetry.passwordNotice")] : undefined;
   const LINK = "font-mono text-[11px] text-primary hover:underline";
   // A lone chip sits beside the name; more share a row under it so none wraps off alone.
-  const foreignPollerTag = !!node?.isPoller && node.isForeignPoller === true;
-  const chipCount = !node ? 0 : 1 + [node.isPoller, foreignPollerTag, node.isObserver || node.isPoller, node.possiblyForeign === true, node.meshmapper?.carpeater].filter(Boolean).length;
+  const chipCount = !node ? 0 : 1 + [node.isPoller, node.isObserver || node.isPoller, node.possiblyForeign === true, node.meshmapper?.carpeater].filter(Boolean).length;
   const chips = node && <>
     <TypeChip typeName={node.nodeTypeName} />
-    {node.isPoller && <RoleChip role="poller" />}
-    {foreignPollerTag && <ForeignObserverTag />}
+    {node.isPoller && <RoleChip role="poller" foreign={node.isForeignPoller === true} />}
     {(node.isObserver || node.isPoller) && <RoleChip role="observer" />}
     <ForeignNodeBadge possiblyForeign={node.possiblyForeign} />
     {node.meshmapper?.carpeater && (
