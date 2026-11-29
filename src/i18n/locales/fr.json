@@ -327,6 +327,23 @@
         "noTargets": "Elle n’interroge encore aucun répéteur.",
         "loadFailed": "Impossible de charger l’interrogateur."
       },
+      "foreignObserver": {
+        "tag": "Externe",
+        "info": "Ces mesures viennent d’un observateur que ce site ne gère pas. Son propriétaire l’a peut-être réglé pour vérifier ce répéteur lui-même, ou il est peut-être géré par un autre logiciel. Les mesures nous sont parvenues par un réseau partagé, alors nous les affichons, mais ce site ne décide pas quand cet observateur vérifie le répéteur.",
+        "alsoReportedBy": "Aussi signalé par",
+        "alsoChecked": "Aussi vérifié par un observateur externe",
+        "follows": "suit {{host}}",
+        "readingsOnly": "envoie seulement des mesures",
+        "signed": "Signé",
+        "signedHint": "Cet observateur signe ses annonces de sondage avec sa propre clé, et ce site a vérifié la signature. Cela confirme que l’annonce vient bien de cet observateur et n’a pas été modifiée en chemin.",
+        "sourceAll": "Source externe",
+        "sourceSome": "Inclut des mesures externes",
+        "readings24h": "Mesures externes en 24 h",
+        "noClaim": "Il envoie des mesures sans annonce de sondage, il n’y a donc aucun répéteur à lister.",
+        "confirm": "Ce répéteur est déjà vérifié par un observateur que ce site ne gère pas. Son propriétaire l’a peut-être configuré lui-même, ou un autre logiciel le gère peut-être. Ses mesures s’affichent déjà ici. Demander la télémétrie fera aussi vérifier le répéteur par un second observateur, ce qui ajoute du trafic sur le maillage. Continuer ?",
+        "continue": "Continuer",
+        "cancel": "Annuler"
+      },
       "observer": {
         "openDashboard": "Ouvrir le tableau de bord",
         "range": "Période des mesures de l’observateur",

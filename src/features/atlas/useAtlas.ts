@@ -140,5 +140,5 @@ export function useAtlasTelemetry(nodeId: string | null, range: AtlasRange, enab
   const throttled = useThrottled();
   const query = useNodeTelemetry(nodeId ?? undefined, telemetryRange(range, atlasTelemetry), enabled && !throttled, ATLAS_REFRESH_MS, telemetryInterval(range));
   const sample = useMemo(() => summarizeTelemetry(query.data, range, now), [query.data, range, now]);
-  return { sample, loading: query.isLoading, failed: query.isError, unsupported: query.unsupported };
+  return { sample, foreign: query.data?.foreign, loading: query.isLoading, failed: query.isError, unsupported: query.unsupported };
 }

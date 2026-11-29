@@ -179,7 +179,21 @@ export interface NodeTelemetry {
   interval: string;
   polled: boolean;
   untrustedReadings: number;
+  foreign?: TelemetryForeign; // absent before 2.3.1, read as "none"
   points: NodeTelemetryPoint[];
+}
+
+// How many of the charted readings came from observers this server does not manage.
+export type TelemetryForeign = "none" | "some" | "all";
+
+// An observer this server does not manage that checks the node. claimed is false for one that only sends readings.
+export interface NodePollingForeign {
+  observerId: string;
+  name: string;
+  pollHost: string | null;
+  signed: boolean;
+  claimed: boolean;
+  latestReadingAt: number | null; // epoch ms
 }
 
 export interface NodePolling {
@@ -187,6 +201,7 @@ export interface NodePolling {
   latestReadingAt: number | null; // epoch ms
   poller: { observerId: string; name: string } | null;
   standbys: { observerId: string; name: string; rank: number }[];
+  foreign?: NodePollingForeign[]; // absent before 2.3.1, read as empty
 }
 
 export interface NodePollerTarget {
@@ -207,8 +222,14 @@ export interface NodePollerTarget {
 }
 
 // claim is null for a radio that is not polling. pollIntervalMinutes is absent or null when nothing reports it.
+// signed, foreign, pollHost and foreignReadings24h are absent before 2.3.1.
 export interface NodePoller {
-  claim: { receivedAt: number; live: boolean; acceptsRequests: boolean; pollIntervalMinutes?: number | null; slots: { max: number; used: number; own: number; requested: number; free: number } } | null;
+  claim: {
+    receivedAt: number; live: boolean; acceptsRequests: boolean; pollIntervalMinutes?: number | null;
+    signed?: boolean; foreign?: boolean; pollHost?: string | null;
+    slots: { max: number; used: number; own: number; requested: number; free: number };
+  } | null;
   readings24h: number;
+  foreignReadings24h?: number;
   targets: NodePollerTarget[];
 }

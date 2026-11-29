@@ -321,6 +321,23 @@
         "noTargets": "Den avläser inga repeatrar ännu.",
         "loadFailed": "Kunde inte läsa in pollaren."
       },
+      "foreignObserver": {
+        "tag": "Extern",
+        "info": "Mätvärdena kommer från en observatör som den här webbplatsen inte hanterar. Dess ägare kan ha ställt in den att kontrollera repeatern själv, eller så hanteras den av annan programvara. Mätvärdena nådde oss över ett delat nätverk, så vi visar dem, men den här webbplatsen styr inte när observatören kontrollerar repeatern.",
+        "alsoReportedBy": "Rapporteras även av",
+        "alsoChecked": "Kontrolleras även av en extern observatör",
+        "follows": "följer {{host}}",
+        "readingsOnly": "skickar bara mätvärden",
+        "signed": "Signerad",
+        "signedHint": "Observatören signerar sina avläsningsmeddelanden med sin egen nyckel, och den här webbplatsen har kontrollerat signaturen. Det bekräftar att meddelandet verkligen kom från observatören och inte ändrades på vägen hit.",
+        "sourceAll": "Extern källa",
+        "sourceSome": "Innehåller externa mätvärden",
+        "readings24h": "Externa mätvärden på 24 h",
+        "noClaim": "Den skickar mätvärden utan avläsningsanspråk, så det finns inga repeatrar att visa.",
+        "confirm": "Repeatern kontrolleras redan av en observatör som den här webbplatsen inte hanterar. Dess ägare kan ha ställt in det själv, eller så hanteras den av annan programvara. Dess mätvärden visas redan här. Om du begär telemetri kontrollerar en andra observatör också repeatern, vilket ger mer trafik i meshnätet. Fortsätta?",
+        "continue": "Fortsätt",
+        "cancel": "Avbryt"
+      },
       "observer": {
         "openDashboard": "Öppna översikten",
         "range": "Period för observatörens mätvärden",

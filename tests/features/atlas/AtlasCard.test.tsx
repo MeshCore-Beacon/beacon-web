@@ -709,6 +709,18 @@ describe("AtlasCard", () => {
       expect(api.getNodeTelemetry).toHaveBeenCalledWith(pin.id, "24h", expect.any(AbortSignal));
     });
 
+    it("tags the readings when some or all came from a foreign observer, and not otherwise", async () => {
+      const { unmount } = mount({ view: "telemetry" });
+      await screen.findByText("4.23V");
+      expect(document.querySelector("[data-telemetry-source]")).toBeNull();
+      unmount();
+      client.clear();
+      vi.mocked(api.getNodeTelemetry).mockResolvedValue({ ...week, foreign: "all" } as never);
+      mount({ view: "telemetry" });
+      expect(await screen.findByText("Foreign source")).toBeInTheDocument();
+      expect(screen.getByText("4.23V")).toBeInTheDocument();
+    });
+
     it("draws two readings as dots, not a line", async () => {
       const { container } = mount({ view: "telemetry" });
       await screen.findByText("4.23V");

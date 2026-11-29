@@ -6,9 +6,10 @@ import { ACTION_BUTTON_CLASS } from "../../components/action-button";
 import { EmojiText } from "../../components/EmojiText";
 import { Timestamp } from "../../components/Timestamp";
 import { formatCount, formatSnr, snrLevel, SIGNAL_LEVEL_CLASSES } from "../../lib/formatters";
-import { seatCounts, seatParts, type SeatKind } from "./poller-seats";
+import { isForeignPoller, seatCounts, seatParts, type SeatKind } from "./poller-seats";
 import type { NodePoller, NodePollerTarget } from "./types";
 import { useNodePoller } from "./useNodeTelemetry";
+import { ForeignObserverTag, SignedChip } from "./ForeignObserver";
 
 
 // The Poller chip colour, so the meter reads as the same role.
@@ -32,10 +33,36 @@ const STATE: Record<string, { dot: string; text: string }> = {
 };
 const UNKNOWN_STATE = { dot: "bg-text-dim", text: "text-text-muted" };
 
+// The Signed chip and the Foreign tag for a poller; nothing when neither applies.
+export function PollerClaimTags({ data, className = "" }: { data: NodePoller; className?: string }) {
+  const signed = data.claim?.signed === true;
+  const foreign = isForeignPoller(data);
+  if (!signed && !foreign) return null;
+  return (
+    <div data-claim-tags className={`flex flex-wrap items-center gap-2 ${className}`}>
+      {signed && <SignedChip />}
+      {foreign && <ForeignObserverTag />}
+    </div>
+  );
+}
+
+// Readings from an observer with no claim: there are no seats or repeaters to show.
+export function ForeignReadingsOnly({ data }: { data: NodePoller }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-0.5 font-mono text-[13px]">
+      <span><span className="text-text-dim">{t("nodeDetail.foreignObserver.readings24h")}</span> <span className="text-text-normal">{formatCount(data.foreignReadings24h ?? 0)}</span></span>
+      <span className="text-text-dim">{t("nodeDetail.foreignObserver.noClaim")}</span>
+    </div>
+  );
+}
+
 // Slot count, seat meter, legend and the claim lines, without a frame so the panel and the dashboard share it.
-export function PollerSlots({ claim, readings24h }: { claim: NonNullable<NodePoller["claim"]>; readings24h: number }) {
+// A foreign claim takes no requests here, so its seats and request lines are left out.
+export function PollerSlots({ claim, readings24h, foreignReadings24h = 0 }: { claim: NonNullable<NodePoller["claim"]>; readings24h: number; foreignReadings24h?: number }) {
   const { t } = useTranslation();
   const { slots } = claim;
+  const foreign = claim.foreign === true;
   const interval = claim.pollIntervalMinutes;
   const seats = seatCounts(slots);
   const parts = seatParts(seats, t);
@@ -47,30 +74,35 @@ export function PollerSlots({ claim, readings24h }: { claim: NonNullable<NodePol
         <span className="text-xl font-semibold text-text-bright"><span>{slots.used}</span> <span className="text-text-dim">/ {slots.max}</span></span>
         <span className="text-[13px] text-text-muted">{t("nodeDetail.pollerView.slotsUsed")}</span>
       </div>
-      <div role="img" aria-label={label} className={`flex gap-1 ${claim.live ? "" : "opacity-40"}`}>
-        {order.flatMap((kind) => Array.from({ length: seats[kind] }, (_, i) => (
-          <span key={`${kind}-${i}`} data-seat={kind} className={`h-3 flex-1 rounded-[2px] border ${SEAT_STYLE[kind].className}`} style={SEAT_STYLE[kind].style} />
-        )))}
-      </div>
-      <div aria-hidden className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px] text-text-muted">
-        {parts.map((p) => (
-          <span key={p.kind} className="inline-flex items-center gap-1.5">
-            <span className={`inline-block h-2 w-3 rounded-[2px] border ${SEAT_STYLE[p.kind].className}`} style={SEAT_STYLE[p.kind].style} />
-            <span>{p.text}</span>
-          </span>
-        ))}
-      </div>
+      {!foreign && <>
+        <div role="img" aria-label={label} className={`flex gap-1 ${claim.live ? "" : "opacity-40"}`}>
+          {order.flatMap((kind) => Array.from({ length: seats[kind] }, (_, i) => (
+            <span key={`${kind}-${i}`} data-seat={kind} className={`h-3 flex-1 rounded-[2px] border ${SEAT_STYLE[kind].className}`} style={SEAT_STYLE[kind].style} />
+          )))}
+        </div>
+        <div aria-hidden className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px] text-text-muted">
+          {parts.map((p) => (
+            <span key={p.kind} className="inline-flex items-center gap-1.5">
+              <span className={`inline-block h-2 w-3 rounded-[2px] border ${SEAT_STYLE[p.kind].className}`} style={SEAT_STYLE[p.kind].style} />
+              <span>{p.text}</span>
+            </span>
+          ))}
+        </div>
+      </>}
       <div className="mt-2.5 flex flex-col gap-0.5 font-mono text-[13px]">
         {claim.live ? (
           <span><span className="text-text-dim">{t("nodeDetail.pollerView.lastClaim")}</span> <Timestamp value={claim.receivedAt} className="text-text-normal" /></span>
         ) : (
           <span className="text-warn">{t("nodeDetail.pollerView.stale")} <Timestamp value={claim.receivedAt} />.</span>
         )}
-        <span><span className="text-text-dim">{t("nodeDetail.pollerView.requests")}</span> <span className="text-text-normal">{t(claim.acceptsRequests ? "nodeDetail.pollerView.accepting" : "nodeDetail.pollerView.notAccepting")}</span></span>
+        {foreign
+          ? claim.pollHost && <span data-poll-host className="text-text-muted">{t("nodeDetail.foreignObserver.follows", { host: claim.pollHost })}</span>
+          : <span><span className="text-text-dim">{t("nodeDetail.pollerView.requests")}</span> <span className="text-text-normal">{t(claim.acceptsRequests ? "nodeDetail.pollerView.accepting" : "nodeDetail.pollerView.notAccepting")}</span></span>}
         {interval != null && interval > 0 && (
           <span data-poll-interval><span className="text-text-dim">{t("nodeDetail.pollerView.pollInterval")}</span> <span className="text-text-normal">{interval % 60 === 0 ? t("nodeDetail.pollerView.everyHours", { count: interval / 60 }) : t("nodeDetail.pollerView.everyMinutes", { count: interval })}</span></span>
         )}
         <span><span className="text-text-dim">{t("nodeDetail.pollerView.readings24h")}</span> <span className="text-text-normal">{formatCount(readings24h)}</span></span>
+        {foreignReadings24h > 0 && <span><span className="text-text-dim">{t("nodeDetail.foreignObserver.readings24h")}</span> <span className="text-text-normal">{formatCount(foreignReadings24h)}</span></span>}
       </div>
     </>
   );
@@ -103,7 +135,8 @@ function stateLabel(target: NodePollerTarget, t: TFunction): string {
   }
 }
 
-function TargetCard({ target, onClick }: { target: NodePollerTarget; onClick?: () => void }) {
+// A foreign claim's targets are all unassigned here, so the role tag is left off.
+function TargetCard({ target, onClick, foreign = false }: { target: NodePollerTarget; onClick?: () => void; foreign?: boolean }) {
   const { t } = useTranslation();
   const level = snrLevel(target.claimedSnr);
   const state = STATE[target.state] ?? UNKNOWN_STATE;
@@ -126,7 +159,7 @@ function TargetCard({ target, onClick }: { target: NodePollerTarget; onClick?: (
         )}
         <span className="ml-auto flex shrink-0 gap-1">
           <span className={`${TAG} ${target.requested ? "bg-primary/8 text-primary" : "bg-text-muted/10 text-text-normal"}`}>{t(target.requested ? "nodeDetail.pollerView.tagRequested" : "nodeDetail.pollerView.tagOwn")}</span>
-          <span className={`${TAG} border ${roleClass}`}>{role}</span>
+          {!foreign && <span className={`${TAG} border ${roleClass}`}>{role}</span>}
         </span>
       </div>
       {target.state !== "" && (
@@ -167,7 +200,7 @@ export function PollerTargets({ data, onViewNode, className = "flex flex-col gap
     <div className={`${className} ${data.claim?.live ? "" : "opacity-50"}`}>
       {data.targets.map((target) => {
         const id = target.nodeId;
-        return <TargetCard key={target.publicKey} target={target} onClick={id && onViewNode ? () => onViewNode(id) : undefined} />;
+        return <TargetCard key={target.publicKey} target={target} foreign={data.claim?.foreign === true} onClick={id && onViewNode ? () => onViewNode(id) : undefined} />;
       })}
     </div>
   );
@@ -185,12 +218,22 @@ export function NodePollerSection({ nodeId, onViewNode }: { nodeId: string; onVi
   if (query.state === "unsupported") return null;
   if (!data) return <p role="status" className={NOTE}>{t("common.loading")}</p>;
   const stale = query.refreshFailed && <PollerRefreshNote className="px-3 pt-2" />;
-  if (!data.claim) return <>{stale}<p className={`${NOTE} border-t border-border-subtle`}>{t("nodeDetail.pollerView.noClaim")}</p></>;
+  if (!data.claim) {
+    if (!isForeignPoller(data)) return <>{stale}<p className={`${NOTE} border-t border-border-subtle`}>{t("nodeDetail.pollerView.noClaim")}</p></>;
+    return <>
+      {stale}
+      <Section title={t("nodeDetail.foreignObserver.readings24h")}>
+        <PollerClaimTags data={data} className="mb-2" />
+        <ForeignReadingsOnly data={data} />
+      </Section>
+    </>;
+  }
 
   return <>
     {stale}
     <Section title={t("nodeDetail.pollerView.slots")}>
-      <PollerSlots claim={data.claim} readings24h={data.readings24h} />
+      <PollerClaimTags data={data} className="mb-2" />
+      <PollerSlots claim={data.claim} readings24h={data.readings24h} foreignReadings24h={data.foreignReadings24h} />
     </Section>
     <Section title={t("nodeDetail.pollerView.targets")}>
       <PollerTargets data={data} onViewNode={onViewNode} />

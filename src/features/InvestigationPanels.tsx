@@ -20,7 +20,7 @@ export interface Investigation {
 // Each panel stays mounted underneath the next one so its selection, scroll and trigger survive.
 export function InvestigationPanel({ target, inactive, onClose, onOpen, onViewObserver, onOpenObserverDashboard, onViewOnMap }: {
   target: InvestigationTarget; inactive: boolean; onClose: () => void;
-  onOpen: (target: InvestigationTarget) => void; onViewObserver: (id: string, packet?: { hash: string; observationId?: number }) => void;
+  onOpen: (target: InvestigationTarget) => void; onViewObserver: (id: string, packet?: { hash: string; observationId?: number }, view?: NodeView) => void;
   onOpenObserverDashboard?: (id: string) => void;
   onViewOnMap?: (nodeId: string, lat: number, lng: number) => void;
 }) {
@@ -32,7 +32,7 @@ export function InvestigationPanel({ target, inactive, onClose, onOpen, onViewOb
   if (target.kind === "path") return <PacketPathMapModal detail={target.detail} initialSelectedKey={target.selectedKey} inactive={inactive} onClose={onClose} />;
   return <ModalOverlay label={t(target.kind === "node" ? "investigation.nodeDialog" : "investigation.packetDialog")} inactive={inactive} onClose={onClose}>
     {target.kind === "node" ? (
-      <NodeDetailPanel nodeId={target.id} view={target.view} onClose={onClose} onViewObserver={id => onViewObserver(id)} onOpenObserverDashboard={onOpenObserverDashboard} onViewNode={node} onAnalyzePacket={packet} onViewOnMap={onViewOnMap && ((lat, lng) => onViewOnMap(target.id, lat, lng))} />
+      <NodeDetailPanel nodeId={target.id} view={target.view} onClose={onClose} onViewObserver={(id, view) => onViewObserver(id, undefined, view)} onOpenObserverDashboard={onOpenObserverDashboard} onViewNode={node} onAnalyzePacket={packet} onViewOnMap={onViewOnMap && ((lat, lng) => onViewOnMap(target.id, lat, lng))} />
     ) : (
       <PacketAnalyzerDrawer
         detail={detail} loading={isLoading} selectedObservationId={selected} onSelectObservation={setSelected}

@@ -33,6 +33,7 @@ import { NODE_METRICS, OBSERVER_METRICS, percent, perHour, readingPoints, shortU
 import { useAtlasObserver } from "./useAtlasObserver";
 import type { CardHandleProps } from "./useCardDrag";
 import { ViewTabs } from "./ViewTabs";
+import { TelemetrySourceTag } from "../nodes/ForeignObserver";
 
 export type { AtlasView };
 
@@ -649,6 +650,7 @@ export function AtlasCard({
       )}
       {view === "telemetry" && node && (
         <div ref={body} className="flex flex-1 flex-col gap-3">
+          {(tel.foreign === "all" || tel.foreign === "some") && <div data-telemetry-source className="flex"><TelemetrySourceTag foreign={tel.foreign} /></div>}
           <div className="grid flex-1 grid-cols-2 gap-3">{telemetryTiles.map((id, slot) => <Fragment key={id}>{telemetryTile(id, slot)}</Fragment>)}</div>
           {footer(
             tab.polling

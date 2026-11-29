@@ -321,6 +321,23 @@
         "noTargets": "It polls no repeaters yet.",
         "loadFailed": "Could not load the poller."
       },
+      "foreignObserver": {
+        "tag": "Foreign",
+        "info": "These readings come from an observer this site doesn't manage. Its owner may have set it to check this repeater themselves, or it may be managed by other software. The readings reached us over a shared network, so we show them, but this site doesn't control when that observer checks the repeater.",
+        "alsoReportedBy": "Also reported by",
+        "alsoChecked": "Also checked by an outside observer",
+        "follows": "follows {{host}}",
+        "readingsOnly": "sends readings only",
+        "signed": "Signed",
+        "signedHint": "This observer signs its polling announcements with its own key, and this site checked the signature. That confirms the announcement really came from this observer and wasn't changed on the way here.",
+        "sourceAll": "Foreign source",
+        "sourceSome": "Includes foreign readings",
+        "readings24h": "Foreign readings in 24 h",
+        "noClaim": "It sends readings without a polling claim, so there are no repeaters to list.",
+        "confirm": "This repeater is already being checked by an observer this site doesn't manage. Its owner may have set that up themselves, or other software may be managing it. Its readings already show here. Requesting telemetry will have a second observer check the repeater as well, which adds traffic on the mesh. Continue?",
+        "continue": "Continue",
+        "cancel": "Cancel"
+      },
       "observer": {
         "openDashboard": "Open dashboard",
         "range": "Observer readings range",
