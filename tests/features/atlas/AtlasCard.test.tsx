@@ -1042,6 +1042,21 @@ describe("AtlasCard", () => {
       expect(screen.queryByRole("button", { name: /Change tile/ })).not.toBeInTheDocument();
     });
 
+    it("shows the Signed chip and the Foreign tag above the tiles, and neither for an unsigned claim of this server", async () => {
+      const first = mount({ view: "poller" });
+      expect(await screen.findByText("3/8")).toBeInTheDocument();
+      expect(document.querySelector("[data-claim-tags]")).toBeNull();
+      first.unmount();
+      client.clear();
+      vi.mocked(api.getNodePoller).mockResolvedValue(poller({ signed: true, foreign: true, acceptsRequests: false }));
+      mount({ view: "poller" });
+      expect(await screen.findByText("Signed")).toBeInTheDocument();
+      const tags = document.querySelector("[data-claim-tags]")!;
+      expect(tags.querySelector("[data-chip=signed]")).toHaveTextContent("Signed");
+      expect(tags.querySelector("[data-chip=foreign-observer]")).toHaveTextContent("Foreign");
+      expect(screen.getByText("3/8")).toBeInTheDocument();
+    });
+
     it("draws the free seats the server reports, not the ones left over, up to the radio's own limit", async () => {
       const meter = () => within(tile("Slots")).getByRole("img");
       const kinds = () => [...meter().children].map((seat) => seat.getAttribute("data-seat"));

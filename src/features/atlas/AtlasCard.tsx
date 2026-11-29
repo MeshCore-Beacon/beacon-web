@@ -34,6 +34,7 @@ import { useAtlasObserver } from "./useAtlasObserver";
 import type { CardHandleProps } from "./useCardDrag";
 import { ViewTabs } from "./ViewTabs";
 import { TelemetrySourceTag } from "../nodes/ForeignObserver";
+import { PollerClaimTags } from "../nodes/NodePollerSection";
 
 export type { AtlasView };
 
@@ -684,6 +685,7 @@ export function AtlasCard({
       {view === "poller" && node && pollerTab.failed && retry(pollerTab.refetch)}
       {view === "poller" && node && !pollerTab.failed && (
         <div ref={body} className="flex flex-1 flex-col gap-3">
+          {poller && <PollerClaimTags data={poller} />}
           <PollerTiles poller={poller} />
           {footer(
             poller?.claim && lead(poller.claim.live, poller.claim.live ? t("atlas.poller.polling", { count: poller.targets.filter((target) => target.role === "poller").length }) : t("atlas.poller.idle"), null, "bg-[#ffb454]"),
