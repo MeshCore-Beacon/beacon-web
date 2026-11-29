@@ -155,6 +155,43 @@ describe("NodePollerSection repeaters", () => {
     expect(c.getByText("22 adverts heard, 10.40 dB")).toBeInTheDocument();
   });
 
+  it("shows the reply RSSI in the SNR colour, rounded", async () => {
+    mount(poller({ targets: [target({ latestReadingRssi: -87.4 })] }));
+    await screen.findByText("Alpha");
+    const value = within(card("Alpha")).getByText("RSSI").nextElementSibling;
+    expect(value).toHaveTextContent(/^-87$/);
+    expect(value).toHaveClass("text-text-normal");
+  });
+
+  it("shows the RSSI placeholder when it is null or absent", async () => {
+    mount(poller({ targets: [target({ latestReadingRssi: null }), target({ nodeId: "n-b", publicKey: key("b"), name: "Bravo" })] }));
+    await screen.findByText("Alpha");
+    for (const name of ["Alpha", "Bravo"]) {
+      const value = within(card(name)).getByText("RSSI").nextElementSibling;
+      expect(value).toHaveTextContent("\u2014");
+      expect(value).toHaveClass("text-text-normal");
+    }
+  });
+
+  it("marks a signed reading with a described tip, and nothing otherwise", async () => {
+    mount(poller({ targets: [
+      target({ latestReadingSigned: true }),
+      target({ nodeId: "n-b", publicKey: key("b"), name: "Bravo", latestReadingSigned: false }),
+      target({ nodeId: "n-c", publicKey: key("c"), name: "Charlie" }),
+    ] }));
+    await screen.findByText("Alpha");
+    const mark = card("Alpha").querySelector("[data-reading-signed]") as HTMLElement;
+    expect(mark).toHaveTextContent("\u2713 signed");
+    expect(mark).toHaveClass("text-green");
+    expect(mark.querySelector("[aria-hidden]")).toHaveTextContent("\u2713");
+    expect(within(card("Alpha")).getByText("Reading").nextElementSibling).toContainElement(mark);
+    const trigger = mark.parentElement!;
+    expect(trigger).toHaveAttribute("tabindex", "0");
+    expect(trigger).toHaveAccessibleDescription(/signed by the observer with its own key/);
+    expect(card("Bravo").querySelector("[data-reading-signed]")).toBeNull();
+    expect(card("Charlie").querySelector("[data-reading-signed]")).toBeNull();
+  });
+
   it("says never and no adverts when there is nothing yet", async () => {
     mount(poller({ targets: [target({ lastOk: null, latestReadingAt: null, claimedSnr: null, evidenceCount: 0, evidenceSnr: null })] }));
     await screen.findByText("Alpha");

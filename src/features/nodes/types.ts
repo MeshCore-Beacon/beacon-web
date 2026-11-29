@@ -219,6 +219,9 @@ export interface NodePollerTarget {
   evidenceSnr: number | null;
   evidenceCount: number;
   latestReadingAt: number | null;
+  // Both absent before 2.3.1. Rssi is the poller's dBm for the newest reading's reply.
+  latestReadingRssi?: number | null;
+  latestReadingSigned?: boolean;
 }
 
 // claim is null for a radio that is not polling. pollIntervalMinutes is absent or null when nothing reports it.

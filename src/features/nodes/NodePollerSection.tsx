@@ -4,8 +4,9 @@ import type { TFunction } from "i18next";
 import { Section } from "../../components/DetailPanel";
 import { ACTION_BUTTON_CLASS } from "../../components/action-button";
 import { EmojiText } from "../../components/EmojiText";
+import { Tooltip } from "../../components/Tooltip";
 import { Timestamp } from "../../components/Timestamp";
-import { formatCount, formatSnr, snrLevel, SIGNAL_LEVEL_CLASSES } from "../../lib/formatters";
+import { formatCount, formatRssi, formatSnr, snrLevel, SIGNAL_LEVEL_CLASSES } from "../../lib/formatters";
 import { isForeignPoller, seatCounts, seatParts, type SeatKind } from "./poller-seats";
 import type { NodePoller, NodePollerTarget } from "./types";
 import { useNodePoller } from "./useNodeTelemetry";
@@ -112,7 +113,7 @@ function Stat({ label, children, className = "text-text-normal" }: { label: stri
   return (
     <div className="flex min-w-0 flex-col">
       <span className="text-[10px] font-medium tracking-wider text-text-dim uppercase">{label}</span>
-      <span className={`font-medium ${className}`}>{children}</span>
+      <span className={`whitespace-nowrap font-medium ${className}`}>{children}</span>
     </div>
   );
 }
@@ -139,6 +140,7 @@ function stateLabel(target: NodePollerTarget, t: TFunction): string {
 function TargetCard({ target, onClick, foreign = false }: { target: NodePollerTarget; onClick?: () => void; foreign?: boolean }) {
   const { t } = useTranslation();
   const level = snrLevel(target.claimedSnr);
+  const signal = level ? SIGNAL_LEVEL_CLASSES[level] : "text-text-normal";
   const state = STATE[target.state] ?? UNKNOWN_STATE;
   const ago = (v: number | null) => (v == null ? <span className="text-text-dim">{t("nodeDetail.pollerView.never")}</span> : <Timestamp value={v} />);
   const role = target.role === "poller" ? t("nodes.poller")
@@ -168,10 +170,19 @@ function TargetCard({ target, onClick, foreign = false }: { target: NodePollerTa
           <span>{stateLabel(target, t)}</span>
         </div>
       )}
-      <div className="flex gap-5 font-mono text-xs">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
         <Stat label={t("nodeDetail.pollerView.lastReply")}>{ago(target.lastOk)}</Stat>
-        <Stat label="SNR" className={level ? SIGNAL_LEVEL_CLASSES[level] : "text-text-normal"}>{formatSnr(target.claimedSnr)}</Stat>
-        <Stat label={t("nodeDetail.pollerView.reading")}>{ago(target.latestReadingAt)}</Stat>
+        <Stat label="SNR" className={signal}>{formatSnr(target.claimedSnr)}</Stat>
+        {/* Uncoloured: the SNR beside it is the claim's, not this reading's, and there is no RSSI scale. */}
+        <Stat label={t("nodeDetail.pollerView.rssi")}>{formatRssi(target.latestReadingRssi)}</Stat>
+        <Stat label={t("nodeDetail.pollerView.reading")}>
+          {ago(target.latestReadingAt)}
+          {target.latestReadingSigned === true && (
+            <Tooltip wrap focusable label={t("nodeDetail.pollerView.readingSignedHint")} className="ml-1.5">
+              <span data-reading-signed className="text-[11px] text-green"><span aria-hidden>{"✓"} </span>{t("nodeDetail.pollerView.readingSigned")}</span>
+            </Tooltip>
+          )}
+        </Stat>
       </div>
       <div className="mt-1.5 font-mono text-[11px] text-text-muted">
         {target.evidenceCount > 0
