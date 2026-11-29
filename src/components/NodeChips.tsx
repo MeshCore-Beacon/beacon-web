@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { InfoTip } from "./InfoTip";
 import { Tooltip } from "./Tooltip";
 
 // One chip style for a node's identity: type (tinted), role (outline) and caution (outline). Shared by
@@ -79,10 +80,10 @@ const GLYPHS: Record<string, { viewBox: string; body: ReactNode }> = {
   },
 };
 
-function Glyph({ name }: { name: string }) {
+export function Glyph({ name, size = 12 }: { name: string; size?: number }) {
   const g = GLYPHS[name];
   if (!g) return null;
-  return <svg viewBox={g.viewBox} width="12" height="12" aria-hidden="true" className="shrink-0">{g.body}</svg>;
+  return <svg viewBox={g.viewBox} width={size} height={size} aria-hidden="true" className="shrink-0">{g.body}</svg>;
 }
 
 const BASE = "inline-flex items-center gap-1 font-mono text-[11px] font-semibold py-0.5 rounded-sm border tracking-wider";
@@ -110,27 +111,41 @@ export function TypeChip({ typeName }: { typeName: string }) {
 }
 
 const ROLE = {
-  poller: { color: "text-[#ffb454] border-[#ffb454]/55", labelKey: "nodes.poller" },
-  observer: { color: "text-[#c79bff] border-[#c79bff]/55", labelKey: "nodes.observer" },
+  poller: { text: "text-[#ffb454]", border: "border-[#ffb454]/55", labelKey: "nodes.poller" },
+  observer: { text: "text-[#c79bff]", border: "border-[#c79bff]/55", labelKey: "nodes.observer" },
 } as const;
 
 // Outline chip for a role. Glyph only in the list (named for assistive tech and a tooltip), with the
 // word in the panel.
-export function RoleChip({ role, glyphOnly = false }: { role: "poller" | "observer"; glyphOnly?: boolean }) {
+// foreign is a poller this server does not manage: the dashed neutral outline of the Foreign tag, and its info tip on the full chip.
+export function RoleChip({ role, glyphOnly = false, foreign = false }: { role: "poller" | "observer"; glyphOnly?: boolean; foreign?: boolean }) {
   const { t } = useTranslation();
-  const { color, labelKey } = ROLE[role];
+  const { text, border, labelKey } = ROLE[role];
   const label = t(labelKey);
   if (glyphOnly) {
+    const outside = foreign && role === "poller";
+    const name = outside ? t("nodes.foreignPoller") : label;
     return (
-      <Tooltip label={label}>
-        <span data-chip={role} role="img" aria-label={label} className={`${BASE} px-1 ${color}`}>
+      <Tooltip label={name}>
+        <span data-chip={role} data-foreign={outside || undefined} role="img" aria-label={name} className={`${BASE} px-1 ${text} ${outside ? "border-dashed border-text-muted/60" : border}`}>
           <Glyph name={role} />
         </span>
       </Tooltip>
     );
   }
+  if (foreign && role === "poller") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1">
+        <span data-chip={role} data-foreign className={`${BASE} px-2 uppercase ${text} border-dashed border-text-muted/60`}>
+          <Glyph name={role} />
+          {t("nodes.foreignPoller")}
+        </span>
+        <InfoTip text={t("nodeDetail.foreignObserver.info")} />
+      </span>
+    );
+  }
   return (
-    <span data-chip={role} className={`${BASE} px-2 uppercase ${color}`}>
+    <span data-chip={role} className={`${BASE} px-2 uppercase ${text} ${border}`}>
       <Glyph name={role} />
       {label}
     </span>

@@ -22,6 +22,7 @@ export interface NodeSummary {
   // map's observer-pip marker variant; observerId, when present, links to that observer's detail.
   isObserver?: boolean;
   isPoller?: boolean; // a poller is always an observer; absent on older servers (treated as false)
+  isForeignPoller?: boolean; // the claim follows another server; absent on older servers and in live updates
   observerId?: string;
   // Server verdict against its configured local border union; absence is unknown/disabled.
   possiblyForeign?: boolean;
@@ -179,7 +180,21 @@ export interface NodeTelemetry {
   interval: string;
   polled: boolean;
   untrustedReadings: number;
+  foreign?: TelemetryForeign; // absent before 2.3.1, read as "none"
   points: NodeTelemetryPoint[];
+}
+
+// How many of the charted readings came from observers this server does not manage.
+export type TelemetryForeign = "none" | "some" | "all";
+
+// An observer this server does not manage that checks the node. claimed is false for one that only sends readings.
+export interface NodePollingForeign {
+  observerId: string;
+  name: string;
+  pollHost: string | null;
+  signed: boolean;
+  claimed: boolean;
+  latestReadingAt: number | null; // epoch ms
 }
 
 export interface NodePolling {
@@ -187,4 +202,38 @@ export interface NodePolling {
   latestReadingAt: number | null; // epoch ms
   poller: { observerId: string; name: string } | null;
   standbys: { observerId: string; name: string; rank: number }[];
+  foreign?: NodePollingForeign[]; // absent before 2.3.1, read as empty
+}
+
+export interface NodePollerTarget {
+  nodeId: string | null;
+  publicKey: string; // 64 lowercase hex
+  name: string | null;
+  requested: boolean;
+  role: "poller" | "standby" | "unassigned";
+  rank: number | null; // 0 poller, 1+ standby, null unassigned
+  state: string; // ok, pending, no_reply, not_direct, login_failed, admin_stop, "" or a newer value
+  misses: number;
+  lastAttempt: number | null; // epoch ms
+  lastOk: number | null;
+  claimedSnr: number | null;
+  evidenceSnr: number | null;
+  evidenceCount: number;
+  latestReadingAt: number | null;
+  // Both absent before 2.3.1. Rssi is the poller's dBm for the newest reading's reply.
+  latestReadingRssi?: number | null;
+  latestReadingSigned?: boolean;
+}
+
+// claim is null for a radio that is not polling. pollIntervalMinutes is absent or null when nothing reports it.
+// signed, foreign, pollHost and foreignReadings24h are absent before 2.3.1.
+export interface NodePoller {
+  claim: {
+    receivedAt: number; live: boolean; acceptsRequests: boolean; pollIntervalMinutes?: number | null;
+    signed?: boolean; foreign?: boolean; pollHost?: string | null;
+    slots: { max: number; used: number; own: number; requested: number; free: number };
+  } | null;
+  readings24h: number;
+  foreignReadings24h?: number;
+  targets: NodePollerTarget[];
 }

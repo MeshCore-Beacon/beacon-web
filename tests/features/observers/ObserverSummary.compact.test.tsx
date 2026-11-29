@@ -62,6 +62,15 @@ describe("observer identity panel", () => {
     brokers: [{ name: "mqtt1", lastSeenAt: Date.now() - 60_000, lastPacketAt: Date.now() - 60_000 }],
   } as unknown as Observer;
 
+  it("lists real broker names in order, each with its own time", () => {
+    const at = Date.now() - 60_000;
+    const brokers = ["meshmapper", "chicago_mqtt", "letsmesh", "bayarea_mqtt"].map((name) => ({ name, lastSeenAt: at, lastPacketAt: at }));
+    render(<ObserverSummary observer={{ ...full, brokers }} points={[]} />);
+    const list = screen.getByText("chicago_mqtt").closest("dd")!;
+    expect([...list.children].map((el) => el.textContent?.replace(/\d+\w* ago$/, "").trim())).toEqual(["bayarea_mqtt", "chicago_mqtt", "letsmesh", "meshmapper"]);
+    expect(list).toHaveClass("flex-wrap");
+  });
+
   it("puts device details beside the name instead of a separate card", () => {
     render(<ObserverSummary observer={full} points={[]} />);
     const panel = screen.getByRole("region", { name: "Roof" });

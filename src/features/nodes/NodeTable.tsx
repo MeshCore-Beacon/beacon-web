@@ -76,9 +76,9 @@ function renderNodeCard(node: NodeSummary, t: TFunction) {
         </span>
         {node.lastSeen != null && <Timestamp value={node.lastSeen} className="shrink-0 text-text-dim text-[11px]" />}
         <span className="shrink-0 flex items-center gap-1">
-          {node.isPoller && <RoleChip role="poller" glyphOnly />}
-          {(node.isObserver || node.isPoller) && <RoleChip role="observer" glyphOnly />}
           <TypeChip typeName={node.nodeTypeName} />
+          {(node.isObserver || node.isPoller) && <RoleChip role="observer" glyphOnly />}
+          {node.isPoller && <RoleChip role="poller" glyphOnly foreign={node.isForeignPoller === true} />}
         </span>
       </div>
       <div className="flex items-center gap-2 text-text-muted">
@@ -134,9 +134,9 @@ export function NodeTable({ wsManager, selectedNodeId, onSelectNode }: NodeTable
       sortValue: (node) => node.nodeTypeName,
       cell: (node) => (
         <div className="flex flex-wrap gap-1">
-          {node.isPoller && <RoleChip role="poller" glyphOnly />}
-          {(node.isObserver || node.isPoller) && <RoleChip role="observer" glyphOnly />}
           <TypeChip typeName={node.nodeTypeName} />
+          {(node.isObserver || node.isPoller) && <RoleChip role="observer" glyphOnly />}
+          {node.isPoller && <RoleChip role="poller" glyphOnly foreign={node.isForeignPoller === true} />}
           <ForeignNodeBadge possiblyForeign={node.possiblyForeign} />
         </div>
       ),

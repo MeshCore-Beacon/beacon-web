@@ -492,20 +492,56 @@ describe("NodeDetailPanel layout", () => {
 describe("NodeDetailPanel identity chips", () => {
   const order = (c: HTMLElement) => [...c.querySelectorAll("[data-chip]")].map((e) => e.getAttribute("data-chip"));
 
-  it("shows type, Poller, Observer and caution chips in that order", async () => {
+  it("shows type, Observer, Poller and caution chips in that order", async () => {
     mockGetNode.mockResolvedValue({ ...node, isObserver: true, isPoller: true, defaultScope: "#yow", possiblyForeign: true, meshmapper: { fetchedAt: 1, site: {}, carpeater: true, admins: [], scopes: [] } as MeshMapperRepeater });
     const { container } = renderPanel();
     await screen.findByText("Self Node");
     const summary = container.querySelector("[data-summary]") as HTMLElement;
-    expect(order(summary)).toEqual(["type", "poller", "observer", "caution", "caution"]);
+    expect(order(summary)).toEqual(["type", "observer", "poller", "caution", "caution"]);
     expect(within(summary).getByText("Poller")).toBeInTheDocument();
     expect(within(summary).getByText("Observer")).toBeInTheDocument();
+  });
+
+  it("names a foreign poller on one dashed chip with its info tip, apart from the caution chip", async () => {
+    mockGetNode.mockResolvedValue({ ...node, isObserver: true, isPoller: true, isForeignPoller: true, possiblyForeign: true });
+    const { container } = renderPanel();
+    await screen.findByText("Self Node");
+    const row = container.querySelector("[data-chips]") as HTMLElement;
+    expect(order(row)).toEqual(["type", "observer", "poller", "caution"]);
+    expect(within(row).getByText("Foreign poller")).toHaveClass("border-dashed");
+    expect(within(row).queryByText("Poller")).not.toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: /more information/i })).toBeInTheDocument();
+  });
+
+  it("shows no Foreign tag when isForeignPoller is absent or isPoller is false", async () => {
+    mockGetNode.mockResolvedValue({ ...node, isObserver: true, isForeignPoller: true });
+    const { container } = renderPanel();
+    await screen.findByText("Self Node");
+    expect(order(container.querySelector("[data-summary]") as HTMLElement)).toEqual(["type", "observer"]);
   });
 
   it("shows no role chips for a node without the flags", async () => {
     const { container } = renderPanel();
     await screen.findByText("Self Node");
     expect(order(container.querySelector("[data-summary]") as HTMLElement)).toEqual(["type"]);
+  });
+
+  it("keeps a lone chip beside the name", async () => {
+    const { container } = renderPanel();
+    const name = await screen.findByText("Self Node");
+    expect(container.querySelector("[data-chips]")).toBeNull();
+    expect(container.querySelector("[data-chip='type']")!.parentElement).toBe(name.parentElement);
+  });
+
+  it("gives the name its own line and one row to two or more chips", async () => {
+    mockGetNode.mockResolvedValue({ ...node, isObserver: true, isPoller: true });
+    const { container } = renderPanel();
+    const name = await screen.findByText("Self Node");
+    const row = container.querySelector("[data-chips]") as HTMLElement;
+    expect(order(row)).toEqual(["type", "observer", "poller"]);
+    expect(row).toHaveClass("flex-wrap");
+    expect(row).not.toContainElement(name);
+    expect(row.parentElement).toHaveClass("flex-col");
   });
 
   it("shows only the Observer chip for an observer-only node", async () => {

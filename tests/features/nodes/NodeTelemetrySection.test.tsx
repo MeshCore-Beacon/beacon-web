@@ -161,4 +161,62 @@ describe("NodeTelemetrySection", () => {
     fireEvent.click(await screen.findByRole("button", { name: "30d" }));
     await waitFor(() => expect(mockTelemetry.mock.calls.map((c) => c[1])).toContain("720h"));
   });
+
+  describe("foreign observers", () => {
+    const lakeside = { observerId: "obs-far", name: "Lakeside", pollHost: "other.example.org", signed: true, claimed: true, latestReadingAt: 1_700_000_000_000 };
+
+    it("adds nothing for a server without the fields", async () => {
+      mockTelemetry.mockResolvedValue(tele([point]));
+      mockPolling.mockResolvedValue(polling());
+      renderSection();
+      await screen.findAllByTestId("chart");
+      expect(screen.queryByText("Also reported by")).not.toBeInTheDocument();
+      expect(screen.queryByText(/foreign/i)).not.toBeInTheDocument();
+      expect(screen.queryByText("Also checked by an outside observer")).not.toBeInTheDocument();
+    });
+
+    it("lists them under the poller, flags the poller and links each one to its Poller view", async () => {
+      mockTelemetry.mockResolvedValue({ ...tele([point]), foreign: "some" });
+      mockPolling.mockResolvedValue(polling({ foreign: [lakeside, { ...lakeside, observerId: "obs-local", name: "Shed", pollHost: null, signed: false, claimed: false }] }));
+      const { onViewObserver } = renderSection();
+      expect(await screen.findByText("Also reported by")).toBeInTheDocument();
+      expect(screen.getByText("Also checked by an outside observer")).toBeInTheDocument();
+      expect(screen.getByText("Includes foreign readings")).toBeInTheDocument();
+      const rows = document.querySelectorAll("[data-foreign-observer]");
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toHaveTextContent("Foreign");
+      expect(rows[0]).toHaveTextContent("Signed");
+      expect(rows[0]).toHaveTextContent("follows other.example.org");
+      expect(rows[1]).not.toHaveTextContent("Signed");
+      expect(rows[1]).toHaveTextContent("sends readings only");
+      fireEvent.click(screen.getByRole("button", { name: "Lakeside" }));
+      expect(onViewObserver).toHaveBeenCalledWith("obs-far", "poller");
+    });
+
+    it("shows the list and no poller for a repeater only foreign observers check", async () => {
+      mockTelemetry.mockResolvedValue({ ...tele([point]), foreign: "all" });
+      mockPolling.mockResolvedValue(polling({ poller: null, foreign: [lakeside] }));
+      renderSection();
+      expect(await screen.findByText("Foreign source")).toBeInTheDocument();
+      expect(screen.getByText("Lakeside")).toBeInTheDocument();
+      expect(screen.queryByText("Also checked by an outside observer")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "HOWL V4.2" })).not.toBeInTheDocument();
+    });
+
+    it("shows the list before any reading is stored", async () => {
+      mockTelemetry.mockResolvedValue(tele([], false));
+      mockPolling.mockResolvedValue(polling({ polled: false, latestReadingAt: null, poller: null, foreign: [lakeside] }));
+      renderSection();
+      expect(await screen.findByText("Also reported by")).toBeInTheDocument();
+      expect(screen.getByText("Lakeside")).toBeInTheDocument();
+    });
+
+    it("has every new string in French and Swedish", () => {
+      for (const cat of [fr, sv]) {
+        const keys = Object.keys(en.translation.nodeDetail.foreignObserver);
+        expect(Object.keys(cat.translation.nodeDetail.foreignObserver)).toEqual(keys);
+        expect(cat.translation.investigation.via).toBeTruthy();
+      }
+    });
+  });
 });
