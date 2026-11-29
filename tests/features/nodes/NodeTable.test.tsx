@@ -299,10 +299,10 @@ async function pickPoller(option: "Yes" | "No" | "Any") {
 describe("NodeTable role icons", () => {
   const chips = (row: HTMLElement) => [...row.querySelectorAll("[data-chip]")].map((c) => c.getAttribute("data-chip"));
 
-  it("shows the poller then observer glyph chips, then the type chip, for a poller", async () => {
+  it("shows the type chip, then the observer and poller glyph chips, for a poller", async () => {
     mount([node({ id: "p", name: "Pol", isObserver: true, isPoller: true })]);
     const row = (await screen.findByText("Pol")).closest("tr")!;
-    expect(chips(row)).toEqual(["poller", "observer", "type"]);
+    expect(chips(row)).toEqual(["type", "observer", "poller"]);
     const pulse = within(row).getByRole("img", { name: "Poller" });
     expect(within(row).getByRole("img", { name: "Observer" })).toBeInTheDocument();
     fireEvent.mouseEnter(pulse.parentElement!);
@@ -312,7 +312,7 @@ describe("NodeTable role icons", () => {
   it("draws a foreign poller's glyph with the dashed Foreign outline and names it", async () => {
     mount([node({ id: "f", name: "Far", isObserver: true, isPoller: true, isForeignPoller: true, possiblyForeign: true })]);
     const row = (await screen.findByText("Far")).closest("tr")!;
-    expect(chips(row)).toEqual(["poller", "observer", "type", "caution"]);
+    expect(chips(row)).toEqual(["type", "observer", "poller", "caution"]);
     const pulse = within(row).getByRole("img", { name: "Foreign poller" });
     expect(pulse).toHaveClass("border-dashed", "border-text-muted/60", "text-[#ffb454]");
     expect(row.querySelector('[data-chip="caution"]')).not.toHaveClass("border-dashed");
@@ -330,7 +330,7 @@ describe("NodeTable role icons", () => {
   it("shows only the eye for an observer-only node", async () => {
     mount([node({ id: "o", name: "Obs", isObserver: true })]);
     const row = (await screen.findByText("Obs")).closest("tr")!;
-    expect(chips(row)).toEqual(["observer", "type"]);
+    expect(chips(row)).toEqual(["type", "observer"]);
   });
 
   it("shows no role chips for a node without the flags", async () => {

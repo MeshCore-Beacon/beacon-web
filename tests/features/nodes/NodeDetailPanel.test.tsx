@@ -492,12 +492,12 @@ describe("NodeDetailPanel layout", () => {
 describe("NodeDetailPanel identity chips", () => {
   const order = (c: HTMLElement) => [...c.querySelectorAll("[data-chip]")].map((e) => e.getAttribute("data-chip"));
 
-  it("shows type, Poller, Observer and caution chips in that order", async () => {
+  it("shows type, Observer, Poller and caution chips in that order", async () => {
     mockGetNode.mockResolvedValue({ ...node, isObserver: true, isPoller: true, defaultScope: "#yow", possiblyForeign: true, meshmapper: { fetchedAt: 1, site: {}, carpeater: true, admins: [], scopes: [] } as MeshMapperRepeater });
     const { container } = renderPanel();
     await screen.findByText("Self Node");
     const summary = container.querySelector("[data-summary]") as HTMLElement;
-    expect(order(summary)).toEqual(["type", "poller", "observer", "caution", "caution"]);
+    expect(order(summary)).toEqual(["type", "observer", "poller", "caution", "caution"]);
     expect(within(summary).getByText("Poller")).toBeInTheDocument();
     expect(within(summary).getByText("Observer")).toBeInTheDocument();
   });
@@ -507,7 +507,7 @@ describe("NodeDetailPanel identity chips", () => {
     const { container } = renderPanel();
     await screen.findByText("Self Node");
     const row = container.querySelector("[data-chips]") as HTMLElement;
-    expect(order(row)).toEqual(["type", "poller", "observer", "caution"]);
+    expect(order(row)).toEqual(["type", "observer", "poller", "caution"]);
     expect(within(row).getByText("Foreign poller")).toHaveClass("border-dashed");
     expect(within(row).queryByText("Poller")).not.toBeInTheDocument();
     expect(within(row).getByRole("button", { name: /more information/i })).toBeInTheDocument();
@@ -538,7 +538,7 @@ describe("NodeDetailPanel identity chips", () => {
     const { container } = renderPanel();
     const name = await screen.findByText("Self Node");
     const row = container.querySelector("[data-chips]") as HTMLElement;
-    expect(order(row)).toEqual(["type", "poller", "observer"]);
+    expect(order(row)).toEqual(["type", "observer", "poller"]);
     expect(row).toHaveClass("flex-wrap");
     expect(row).not.toContainElement(name);
     expect(row.parentElement).toHaveClass("flex-col");

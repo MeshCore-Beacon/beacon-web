@@ -174,8 +174,8 @@ export function NodeDetailPanel({ nodeId, onClose, onViewObserver, onOpenObserve
   const chipCount = !node ? 0 : 1 + [node.isPoller, node.isObserver || node.isPoller, node.possiblyForeign === true, node.meshmapper?.carpeater].filter(Boolean).length;
   const chips = node && <>
     <TypeChip typeName={node.nodeTypeName} />
-    {node.isPoller && <RoleChip role="poller" foreign={node.isForeignPoller === true} />}
     {(node.isObserver || node.isPoller) && <RoleChip role="observer" />}
+    {node.isPoller && <RoleChip role="poller" foreign={node.isForeignPoller === true} />}
     <ForeignNodeBadge possiblyForeign={node.possiblyForeign} />
     {node.meshmapper?.carpeater && (
       <Tooltip label={t("nodeDetail.carpeaterHint")} focusable>

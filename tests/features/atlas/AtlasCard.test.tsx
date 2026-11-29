@@ -935,7 +935,7 @@ describe("AtlasCard", () => {
       vi.mocked(api.getNode).mockResolvedValue({ ...node, isPoller: true });
       const { container } = mount();
       await screen.findByRole("button", { name: "Renamed repeater" });
-      expect(chips(container.querySelector("[data-card-tags]"))).toEqual(["type", "poller", "observer"]);
+      expect(chips(container.querySelector("[data-card-tags]"))).toEqual(["type", "observer", "poller"]);
     });
 
     it("names a foreign poller on one dashed chip", async () => {
@@ -943,7 +943,7 @@ describe("AtlasCard", () => {
       const { container } = mount();
       await screen.findByRole("button", { name: "Renamed repeater" });
       const tags = container.querySelector("[data-card-tags]")!;
-      expect(chips(tags)).toEqual(["type", "poller", "observer"]);
+      expect(chips(tags)).toEqual(["type", "observer", "poller"]);
       expect(tags.querySelector("[data-chip=poller]")).toHaveTextContent("Foreign poller");
       expect(tags.querySelector("[data-chip=poller]")).toHaveClass("border-dashed");
     });

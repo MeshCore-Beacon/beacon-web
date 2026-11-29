@@ -264,8 +264,8 @@ export function AtlasCard({
   const tags: ReactNode[] = [];
   if (node) {
     tags.push(<TypeChip key="type" typeName={node.nodeTypeName} />);
-    if (node.isPoller) tags.push(<RoleChip key="poller" role="poller" foreign={node.isForeignPoller === true} />);
     if (node.isObserver || node.isPoller || node.observerId) tags.push(<RoleChip key="observer" role="observer" />);
+    if (node.isPoller) tags.push(<RoleChip key="poller" role="poller" foreign={node.isForeignPoller === true} />);
   }
   if (pin.kind === "observer" && observer?.observerType) tags.push(<Badge key="type" variant="default">{observer.observerType}</Badge>);
 
