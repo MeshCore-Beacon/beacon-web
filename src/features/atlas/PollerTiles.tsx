@@ -44,12 +44,14 @@ function ClaimAge({ at }: { at: number }) {
 }
 
 // The Poller tab's four tiles. They are fixed: slots, repeaters answering, readings and the claim.
+// A local-mode radio sends no claim or poll state, so it counts its repeaters instead of the ones answering.
 export function PollerTiles({ poller }: { poller: NodePoller | undefined }) {
   const { t } = useTranslation();
   const claim = poller?.claim;
   const dash = "—";
   const targets = poller?.targets ?? [];
   const tile = { compact: true, accent: POLLER_AMBER };
+  const local = !!poller && !claim;
   return (
     <div className="grid flex-1 grid-cols-2 gap-3">
       <StatCard
@@ -59,7 +61,7 @@ export function PollerTiles({ poller }: { poller: NodePoller | undefined }) {
         sublabel={claim && t("atlas.poller.split", { own: claim.slots.own, requested: claim.slots.requested })}
         visual={claim ? <SlotMeter slots={claim.slots} /> : spacer}
       />
-      <StatCard
+      {local ? <StatCard {...tile} label={t("atlas.poller.repeaters")} value={targets.length} visual={spacer} /> : <StatCard
         {...tile}
         label={t("atlas.poller.answering")}
         value={poller ? targets.filter((target) => target.state === "ok").length : dash}
@@ -69,7 +71,7 @@ export function PollerTiles({ poller }: { poller: NodePoller | undefined }) {
             {targets.map((target) => <span key={target.publicKey} data-state={target.state} className={`h-2 w-2 shrink-0 rounded-full ${DOT[target.state] ?? "bg-danger"}`} />)}
           </div>
         }
-      />
+      />}
       <StatCard {...tile} label={t("atlas.poller.readings")} value={poller ? formatCount(poller.readings24h) : dash} sublabel={t("atlas.ranges.24h")} visual={spacer} />
       <StatCard
         {...tile}

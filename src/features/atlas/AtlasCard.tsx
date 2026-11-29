@@ -34,6 +34,7 @@ import { useAtlasObserver } from "./useAtlasObserver";
 import type { CardHandleProps } from "./useCardDrag";
 import { ViewTabs } from "./ViewTabs";
 import { TelemetrySourceTag } from "../nodes/ForeignObserver";
+import { allLocal } from "../nodes/poller-seats";
 import { PollerClaimTags } from "../nodes/NodePollerSection";
 
 export type { AtlasView };
@@ -265,7 +266,7 @@ export function AtlasCard({
   if (node) {
     tags.push(<TypeChip key="type" typeName={node.nodeTypeName} />);
     if (node.isObserver || node.isPoller || node.observerId) tags.push(<RoleChip key="observer" role="observer" />);
-    if (node.isPoller) tags.push(<RoleChip key="poller" role="poller" foreign={node.isForeignPoller === true} />);
+    if (node.isPoller) tags.push(<RoleChip key="poller" role="poller" foreign={node.isForeignPoller === true} local={node.isLocalPoller === true} />);
   }
   if (pin.kind === "observer" && observer?.observerType) tags.push(<Badge key="type" variant="default">{observer.observerType}</Badge>);
 
@@ -651,7 +652,7 @@ export function AtlasCard({
       )}
       {view === "telemetry" && node && (
         <div ref={body} className="flex flex-1 flex-col gap-3">
-          {(tel.foreign === "all" || tel.foreign === "some") && <div data-telemetry-source className="flex"><TelemetrySourceTag foreign={tel.foreign} /></div>}
+          {(tel.foreign === "all" || tel.foreign === "some") && <div data-telemetry-source className="flex"><TelemetrySourceTag foreign={tel.foreign} local={allLocal(tab.polling?.foreign)} /></div>}
           <div className="grid flex-1 grid-cols-2 gap-3">{telemetryTiles.map((id, slot) => <Fragment key={id}>{telemetryTile(id, slot)}</Fragment>)}</div>
           {footer(
             tab.polling
@@ -688,13 +689,14 @@ export function AtlasCard({
           {poller && <PollerClaimTags data={poller} className="justify-end" />}
           <PollerTiles poller={poller} />
           {footer(
-            poller?.claim && lead(poller.claim.live, poller.claim.live ? t("atlas.poller.polling", { count: poller.targets.filter((target) => target.role === "poller").length }) : t("atlas.poller.idle"), null, "bg-[#ffb454]"),
+            poller?.claim ? lead(poller.claim.live, poller.claim.live ? t("atlas.poller.polling", { count: poller.targets.filter((target) => target.role === "poller").length }) : t("atlas.poller.idle"), null, "bg-[#ffb454]")
+              : poller && lead(null, t("atlas.poller.localMode"), null),
             "",
             pollerTab,
             [
               poller?.claim && `${t("nodeDetail.pollerView.lastClaim")} ${formatAbsolute(poller.claim.receivedAt)}`,
               poller?.claim && t("nodeDetail.pollerView.slotsUsedOf", { used: poller.claim.slots.used, max: poller.claim.slots.max }),
-              t("atlas.poller.help"),
+              poller && !poller.claim ? t("nodeDetail.pollerView.localNote") : t("atlas.poller.help"),
             ],
           )}
         </div>

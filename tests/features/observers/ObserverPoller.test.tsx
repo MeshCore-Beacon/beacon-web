@@ -128,6 +128,20 @@ describe("ObserverPoller", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("shows a local poller's note and repeaters, without slots", async () => {
+    const bare = { role: "unassigned" as const, rank: null, state: "", lastAttempt: null, lastOk: null, claimedSnr: null, evidenceSnr: null, evidenceCount: 0 };
+    vi.mocked(getNodePoller).mockResolvedValue({ claim: null, readings24h: 7, foreignReadings24h: 7, targets: poller.targets.map((target) => ({ ...target, ...bare })) });
+    const { onViewNode } = mount();
+    const section = await screen.findByRole("region", { name: "Poller" });
+    expect(within(section).getByText("Local mode. This observer reports no claim, so slots and login state are not known.")).toBeInTheDocument();
+    expect(section.querySelector("[data-chip=local-observer]")).toHaveTextContent("Local");
+    expect(section.querySelectorAll("[data-target]")).toHaveLength(2);
+    expect(section.querySelector("[data-seat]")).toBeNull();
+    expect(within(section).queryByText("Slots")).not.toBeInTheDocument();
+    fireEvent.click(within(section).getByRole("button", { name: "Alpha" }));
+    expect(onViewNode).toHaveBeenCalledWith("n-a");
+  });
+
   it("draws nothing for a radio with no claim", async () => {
     vi.mocked(getNodePoller).mockResolvedValue({ claim: null, readings24h: 0, targets: [] });
     const { container } = mount();

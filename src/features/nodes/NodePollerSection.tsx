@@ -7,10 +7,10 @@ import { EmojiText } from "../../components/EmojiText";
 import { Tooltip } from "../../components/Tooltip";
 import { Timestamp } from "../../components/Timestamp";
 import { formatCount, formatRssi, formatSnr, snrLevel, SIGNAL_LEVEL_CLASSES } from "../../lib/formatters";
-import { isForeignPoller, seatCounts, seatParts, type SeatKind } from "./poller-seats";
+import { isLocalPoller, seatCounts, seatParts, type SeatKind } from "./poller-seats";
 import type { NodePoller, NodePollerTarget } from "./types";
 import { useNodePoller } from "./useNodeTelemetry";
-import { ForeignObserverTag, SignedChip } from "./ForeignObserver";
+import { LocalObserverTag, SignedChip } from "./ForeignObserver";
 
 
 // The Poller chip colour, so the meter reads as the same role.
@@ -34,27 +34,28 @@ const STATE: Record<string, { dot: string; text: string }> = {
 };
 const UNKNOWN_STATE = { dot: "bg-text-dim", text: "text-text-muted" };
 
-// The Signed chip for a claim. The Foreign tag only for readings with no claim: a foreign claim is already
+// The Signed chip for a claim. The Local tag for readings with no claim; a foreign claim is already
 // named by the Foreign poller chip in the header.
 export function PollerClaimTags({ data, className = "" }: { data: NodePoller; className?: string }) {
   const signed = data.claim?.signed === true;
-  const foreign = !data.claim && isForeignPoller(data);
-  if (!signed && !foreign) return null;
+  const local = isLocalPoller(data);
+  if (!signed && !local) return null;
   return (
     <div data-claim-tags className={`flex flex-wrap items-center gap-2 ${className}`}>
       {signed && <SignedChip />}
-      {foreign && <ForeignObserverTag />}
+      {local && <LocalObserverTag />}
     </div>
   );
 }
 
-// Readings from an observer with no claim: there are no seats or repeaters to show.
-export function ForeignReadingsOnly({ data }: { data: NodePoller }) {
+// A local-mode observer has no seats. An older server lists no repeaters for it either.
+export function LocalPollerSummary({ data }: { data: NodePoller }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-0.5 font-mono text-[13px]">
-      <span><span className="text-text-dim">{t("nodeDetail.foreignObserver.readings24h")}</span> <span className="text-text-normal">{formatCount(data.foreignReadings24h ?? 0)}</span></span>
-      <span className="text-text-dim">{t("nodeDetail.foreignObserver.noClaim")}</span>
+      <span><span className="text-text-dim">{t("nodeDetail.pollerView.readings24h")}</span> <span className="text-text-normal">{formatCount(data.foreignReadings24h ?? 0)}</span></span>
+      <span data-local-note className="text-text-dim">{t("nodeDetail.pollerView.localNote")}</span>
+      {data.targets.length === 0 && <span className="text-text-dim">{t("nodeDetail.foreignObserver.noClaim")}</span>}
     </div>
   );
 }
@@ -140,7 +141,8 @@ function stateLabel(target: NodePollerTarget, t: TFunction): string {
 }
 
 // A foreign claim's targets are all unassigned here, so the role tag is left off.
-function TargetCard({ target, onClick, foreign = false }: { target: NodePollerTarget; onClick?: () => void; foreign?: boolean }) {
+// A local one has no claim: only the reading's time, RSSI and signature are known.
+function TargetCard({ target, onClick, foreign = false, local = false }: { target: NodePollerTarget; onClick?: () => void; foreign?: boolean; local?: boolean }) {
   const { t } = useTranslation();
   const level = snrLevel(target.claimedSnr);
   const signal = level ? SIGNAL_LEVEL_CLASSES[level] : "text-text-normal";
@@ -163,8 +165,8 @@ function TargetCard({ target, onClick, foreign = false }: { target: NodePollerTa
           <span className={nameClass}>{name}</span>
         )}
         <span className="ml-auto flex shrink-0 gap-1">
-          <span className={`${TAG} ${target.requested ? "bg-primary/8 text-primary" : "bg-text-muted/10 text-text-normal"}`}>{t(target.requested ? "nodeDetail.pollerView.tagRequested" : "nodeDetail.pollerView.tagOwn")}</span>
-          {!foreign && <span className={`${TAG} border ${roleClass}`}>{role}</span>}
+          {!local && <span className={`${TAG} ${target.requested ? "bg-primary/8 text-primary" : "bg-text-muted/10 text-text-normal"}`}>{t(target.requested ? "nodeDetail.pollerView.tagRequested" : "nodeDetail.pollerView.tagOwn")}</span>}
+          {!foreign && !local && <span className={`${TAG} border ${roleClass}`}>{role}</span>}
           {target.latestReadingSigned === true && (
             <Tooltip wrap focusable label={t("nodeDetail.pollerView.readingSignedHint")}>
               <span data-reading-signed className={`${TAG} border border-green/30 bg-green/8 text-green`}>{t("nodeDetail.foreignObserver.signed")}</span>
@@ -179,17 +181,19 @@ function TargetCard({ target, onClick, foreign = false }: { target: NodePollerTa
         </div>
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
-        <Stat label={t("nodeDetail.pollerView.lastReply")}>{ago(target.lastOk)}</Stat>
-        <Stat label="SNR" className={signal}>{formatSnr(target.claimedSnr)}</Stat>
+        {!local && <Stat label={t("nodeDetail.pollerView.lastReply")}>{ago(target.lastOk)}</Stat>}
+        {!local && <Stat label="SNR" className={signal}>{formatSnr(target.claimedSnr)}</Stat>}
         {/* Uncoloured: the SNR beside it is the claim's, not this reading's, and there is no RSSI scale. */}
         <Stat label={t("nodeDetail.pollerView.rssi")}>{formatRssi(target.latestReadingRssi)}</Stat>
         <Stat label={t("nodeDetail.pollerView.reading")}>{ago(target.latestReadingAt)}</Stat>
       </div>
-      <div className="mt-1.5 font-mono text-[11px] text-text-muted">
-        {target.evidenceCount > 0
-          ? t("nodeDetail.pollerView.evidence", { count: target.evidenceCount, snr: formatSnr(target.evidenceSnr) })
-          : <span className="text-text-dim">{t("nodeDetail.pollerView.noEvidence")}</span>}
-      </div>
+      {!local && (
+        <div className="mt-1.5 font-mono text-[11px] text-text-muted">
+          {target.evidenceCount > 0
+            ? t("nodeDetail.pollerView.evidence", { count: target.evidenceCount, snr: formatSnr(target.evidenceSnr) })
+            : <span className="text-text-dim">{t("nodeDetail.pollerView.noEvidence")}</span>}
+        </div>
+      )}
     </div>
   );
 }
@@ -209,10 +213,10 @@ export function PollerTargets({ data, onViewNode, className = "flex flex-col gap
   const { t } = useTranslation();
   if (data.targets.length === 0) return <p className="font-mono text-[13px] text-text-dim">{t("nodeDetail.pollerView.noTargets")}</p>;
   return (
-    <div className={`${className} ${data.claim?.live ? "" : "opacity-50"}`}>
+    <div className={`${className} ${data.claim && !data.claim.live ? "opacity-50" : ""}`}>
       {data.targets.map((target) => {
         const id = target.nodeId;
-        return <TargetCard key={target.publicKey} target={target} foreign={data.claim?.foreign === true} onClick={id && onViewNode ? () => onViewNode(id) : undefined} />;
+        return <TargetCard key={target.publicKey} target={target} foreign={data.claim?.foreign === true} local={!data.claim} onClick={id && onViewNode ? () => onViewNode(id) : undefined} />;
       })}
     </div>
   );
@@ -231,13 +235,18 @@ export function NodePollerSection({ nodeId, onViewNode }: { nodeId: string; onVi
   if (!data) return <p role="status" className={NOTE}>{t("common.loading")}</p>;
   const stale = query.refreshFailed && <PollerRefreshNote className="px-3 pt-2" />;
   if (!data.claim) {
-    if (!isForeignPoller(data)) return <>{stale}<p className={`${NOTE} border-t border-border-subtle`}>{t("nodeDetail.pollerView.noClaim")}</p></>;
+    if (!isLocalPoller(data)) return <>{stale}<p className={`${NOTE} border-t border-border-subtle`}>{t("nodeDetail.pollerView.noClaim")}</p></>;
     return <>
       {stale}
-      <Section title={t("nodeDetail.foreignObserver.readings24h")}>
+      <Section title={t("nodeDetail.pollerView.readings24h")}>
         <PollerClaimTags data={data} className="mb-2 justify-end" />
-        <ForeignReadingsOnly data={data} />
+        <LocalPollerSummary data={data} />
       </Section>
+      {data.targets.length > 0 && (
+        <Section title={t("nodeDetail.pollerView.targets")}>
+          <PollerTargets data={data} onViewNode={onViewNode} />
+        </Section>
+      )}
     </>;
   }
 

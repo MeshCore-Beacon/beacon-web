@@ -118,29 +118,31 @@ const ROLE = {
 // Outline chip for a role. Glyph only in the list (named for assistive tech and a tooltip), with the
 // word in the panel.
 // foreign is a poller this server does not manage: the dashed neutral outline of the Foreign tag, and its info tip on the full chip.
-export function RoleChip({ role, glyphOnly = false, foreign = false }: { role: "poller" | "observer"; glyphOnly?: boolean; foreign?: boolean }) {
+// local is one in local mode, which follows no server; it takes the same outline with its own name and tip.
+export function RoleChip({ role, glyphOnly = false, foreign = false, local = false }: { role: "poller" | "observer"; glyphOnly?: boolean; foreign?: boolean; local?: boolean }) {
   const { t } = useTranslation();
   const { text, border, labelKey } = ROLE[role];
   const label = t(labelKey);
+  const outside = role !== "poller" ? null : local ? "local" : foreign ? "foreign" : null;
+  const outsideName = outside === "local" ? t("nodes.localPoller") : t("nodes.foreignPoller");
   if (glyphOnly) {
-    const outside = foreign && role === "poller";
-    const name = outside ? t("nodes.foreignPoller") : label;
+    const name = outside ? outsideName : label;
     return (
       <Tooltip label={name}>
-        <span data-chip={role} data-foreign={outside || undefined} role="img" aria-label={name} className={`${BASE} px-1 ${text} ${outside ? "border-dashed border-text-muted/60" : border}`}>
+        <span data-chip={role} data-foreign={outside === "foreign" || undefined} data-local={outside === "local" || undefined} role="img" aria-label={name} className={`${BASE} px-1 ${text} ${outside ? "border-dashed border-text-muted/60" : border}`}>
           <Glyph name={role} />
         </span>
       </Tooltip>
     );
   }
-  if (foreign && role === "poller") {
+  if (outside) {
     return (
       <span className="inline-flex shrink-0 items-center gap-1">
-        <span data-chip={role} data-foreign className={`${BASE} px-2 uppercase ${text} border-dashed border-text-muted/60`}>
+        <span data-chip={role} data-foreign={outside === "foreign" || undefined} data-local={outside === "local" || undefined} className={`${BASE} px-2 uppercase ${text} border-dashed border-text-muted/60`}>
           <Glyph name={role} />
-          {t("nodes.foreignPoller")}
+          {outsideName}
         </span>
-        <InfoTip text={t("nodeDetail.foreignObserver.info")} />
+        <InfoTip text={t(outside === "local" ? "nodeDetail.foreignObserver.localInfo" : "nodeDetail.foreignObserver.info")} />
       </span>
     );
   }

@@ -948,6 +948,15 @@ describe("AtlasCard", () => {
       expect(tags.querySelector("[data-chip=poller]")).toHaveClass("border-dashed");
     });
 
+    it("names a local poller on one dashed chip", async () => {
+      vi.mocked(api.getNode).mockResolvedValue({ ...node, isPoller: true, isLocalPoller: true });
+      const { container } = mount();
+      await screen.findByRole("button", { name: "Renamed repeater" });
+      const chip = container.querySelector("[data-card-tags] [data-chip=poller]");
+      expect(chip).toHaveTextContent("Local poller");
+      expect(chip).toHaveClass("border-dashed");
+    });
+
     it("marks an offline observer pin with a warn dot", async () => {
       vi.mocked(api.getObserver).mockResolvedValue({ ...observer, status: "offline", lastStatusAt: Date.now() - 86_400_000 });
       mount({ pin: { kind: "observer", observerId, name: "Hill listener" }, view: "observer" });
@@ -1023,6 +1032,25 @@ describe("AtlasCard", () => {
       mount({ view: "poller", home: "poller" });
       expect(await screen.findByText("1.2k")).toBeInTheDocument();
       expect(tabs()).toEqual(["Analytics", "Heard by", "Observer"]);
+    });
+
+    it("is offered for a local poller, with its repeaters counted in place of the ones answering", async () => {
+      vi.mocked(api.getNode).mockResolvedValue({ ...node, isObserver: true, isPoller: true, isLocalPoller: true, observerId });
+      const bare = (name: string) => ({ ...target(name, "unassigned", ""), latestReadingAt: Date.now() - 60_000 });
+      vi.mocked(api.getNodePoller).mockResolvedValue({ claim: null, readings24h: 9, foreignReadings24h: 9, targets: [bare("a"), bare("b")] } as never);
+      const { container } = mount({ view: "poller", home: "poller" });
+      expect(await screen.findByText("Repeaters")).toBeInTheDocument();
+      expect(tabs()).toEqual(["Analytics", "Heard by", "Observer", "Poller"]);
+      expect(within(tile("Repeaters")).getByText("2")).toBeInTheDocument();
+      expect(screen.queryByText("Answering")).not.toBeInTheDocument();
+      expect(container.querySelector("[data-state]")).toBeNull();
+      expect(within(tile("Slots")).getByText("\u2014")).toBeInTheDocument();
+      expect(within(tile("Readings")).getByText("9")).toBeInTheDocument();
+      expect(within(tile("Last claim")).getByText("\u2014")).toBeInTheDocument();
+      const footer = container.querySelector("[data-card-footer]") as HTMLElement;
+      expect(within(footer).getByText("Local mode")).toBeInTheDocument();
+      expect(within(footer).getByRole("button", { name: /Local mode\. This observer reports no claim, so slots and login state are not known\./ })).toBeInTheDocument();
+      expect(document.querySelector("[data-claim-tags] [data-chip=local-observer]")).toHaveTextContent("Local");
     });
 
     it("keeps a pinned card on the tab while the answer is coming in", async () => {

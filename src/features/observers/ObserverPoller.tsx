@@ -1,13 +1,13 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { ForeignReadingsOnly, PollerClaimTags, PollerLoadError, PollerRefreshNote, PollerSlots, PollerTargets } from "../nodes/NodePollerSection";
+import { LocalPollerSummary, PollerClaimTags, PollerLoadError, PollerRefreshNote, PollerSlots, PollerTargets } from "../nodes/NodePollerSection";
 import { useNodePoller } from "../nodes/useNodeTelemetry";
-import { isForeignPoller } from "../nodes/poller-seats";
+import { isLocalPoller } from "../nodes/poller-seats";
 
 const LABEL = "mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-text-normal";
 
-// The dashboard's Poller block. Nothing is drawn while loading, without a claim, or on a server
-// without the route; a failed load says so.
+// The dashboard's Poller block. Nothing is drawn while loading, without a claim or readings, or on a
+// server without the route; a failed load says so.
 export function ObserverPoller({ nodeId, onViewNode }: { nodeId: string; onViewNode?: (nodeId: string) => void }) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -22,16 +22,24 @@ export function ObserverPoller({ nodeId, onViewNode }: { nodeId: string; onViewN
       </section>
     );
   }
-  if (!data || (!data.claim && !isForeignPoller(data))) return null;
+  if (!data || (!data.claim && !isLocalPoller(data))) return null;
   const tags = <PollerClaimTags data={data} />;
   if (!data.claim) {
     return (
       <section aria-labelledby={headingId} className="flex flex-col gap-4">
         {heading}
         {query.refreshFailed && <PollerRefreshNote />}
-        <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-surface p-3.5">
-          {tags}
-          <ForeignReadingsOnly data={data} />
+        <div className={`grid grid-cols-1 gap-x-6 gap-y-4 rounded-lg border border-border bg-bg-surface p-3.5 ${data.targets.length > 0 ? "xl:grid-cols-[280px_minmax(0,1fr)]" : ""}`}>
+          <div className="flex flex-col gap-2">
+            {tags}
+            <LocalPollerSummary data={data} />
+          </div>
+          {data.targets.length > 0 && (
+            <div className="min-w-0">
+              <h3 className={LABEL}>{t("nodeDetail.pollerView.targets")}</h3>
+              <PollerTargets data={data} onViewNode={onViewNode} className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2" />
+            </div>
+          )}
         </div>
       </section>
     );

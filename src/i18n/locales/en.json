@@ -321,6 +321,7 @@
         "noEvidence": "No adverts heard from it",
         "noClaim": "This radio has no polling claim.",
         "noTargets": "It polls no repeaters yet.",
+        "localNote": "Local mode. This observer reports no claim, so slots and login state are not known.",
         "loadFailed": "Could not load the poller."
       },
       "foreignObserver": {
@@ -336,6 +337,11 @@
         "sourceSome": "Includes foreign readings",
         "readings24h": "Foreign readings in 24 h",
         "noClaim": "It sends readings without a polling claim, so there are no repeaters to list.",
+        "localTag": "Local",
+        "localInfo": "Runs in local mode: it polls repeaters its owner set up by hand and follows no server.",
+        "localSourceInfo": "Polled by an observer in local mode, set up by its owner. This server does not manage it.",
+        "localSourceAll": "Local source",
+        "localSourceSome": "Includes local readings",
         "confirm": "This repeater is already being checked by an observer this site doesn't manage. Its owner may have set that up themselves, or other software may be managing it. Its readings already show here. Requesting telemetry will have a second observer check the repeater as well, which adds traffic on the mesh. Continue?",
         "continue": "Continue",
         "cancel": "Cancel"
@@ -447,6 +453,7 @@
       "observer": "Observer",
       "poller": "Poller",
       "foreignPoller": "Foreign poller",
+      "localPoller": "Local poller",
       "empty": "No nodes",
       "neighbors_one": "{{formatted}} neighbors",
       "neighbors_other": "{{formatted}} neighbors",
@@ -1187,6 +1194,8 @@
         "accepting": "accepting requests",
         "notAccepting": "not accepting requests",
         "notPolling": "not currently polling",
+        "repeaters": "Repeaters",
+        "localMode": "Local mode",
         "help": "What this radio polls for telemetry: the request slots it offers and who holds them, how many of its repeaters answer, the readings it brought in over 24 hours and its latest claim. Open the node to see each repeater."
       },
       "pollerBadge": "Poller",

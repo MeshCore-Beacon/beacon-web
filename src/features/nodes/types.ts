@@ -23,6 +23,7 @@ export interface NodeSummary {
   isObserver?: boolean;
   isPoller?: boolean; // a poller is always an observer; absent on older servers (treated as false)
   isForeignPoller?: boolean; // the claim follows another server; absent on older servers and in live updates
+  isLocalPoller?: boolean; // sends readings and no claim (firmware local mode); absent on older servers and in live updates
   observerId?: string;
   // Server verdict against its configured local border union; absence is unknown/disabled.
   possiblyForeign?: boolean;
@@ -187,7 +188,7 @@ export interface NodeTelemetry {
 // How many of the charted readings came from observers this server does not manage.
 export type TelemetryForeign = "none" | "some" | "all";
 
-// An observer this server does not manage that checks the node. claimed is false for one that only sends readings.
+// An observer this server does not manage that checks the node. claimed is false for one in local mode, which only sends readings.
 export interface NodePollingForeign {
   observerId: string;
   name: string;
@@ -225,7 +226,7 @@ export interface NodePollerTarget {
   latestReadingSigned?: boolean;
 }
 
-// claim is null for a radio that is not polling. pollIntervalMinutes is absent or null when nothing reports it.
+// claim is null for a radio that is not polling, and for a local-mode one, whose targets then carry only the reading fields. pollIntervalMinutes is absent or null when nothing reports it.
 // signed, foreign, pollHost and foreignReadings24h are absent before 2.3.1.
 export interface NodePoller {
   claim: {
