@@ -566,6 +566,7 @@
       "observations_other": "{{count}} observationer",
       "heardBy_one": "Mottaget av {{count}} observatör",
       "heardBy_other": "Mottaget av {{count}} observatörer",
+      "via": "Via {{brokers}}",
       "heardTimes_one": "Mottaget en gång",
       "heardTimes_other": "Mottaget {{count}} gånger",
       "byObservers_one": "av {{count}} observatör",

@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { getBrokers } from "../../api/client";
+import { getBrokerSources } from "../../api/client";
 import { CloseButton } from "../../components/CloseButton";
 import { CopyButton } from "../../components/CopyButton";
 import { MinimizeButton } from "../../components/DetailPanel";
@@ -67,7 +67,7 @@ export function ObserverPage({ wsManager, onAnalyzePacket, onViewNode }: { wsMan
   const [minimized, setMinimized] = useState(false);
   const [sort, setSort] = useState<ObserverDirectorySort>("traffic");
   const directory = useObserverDirectory(wsManager, { sort, search, status, type, broker, scope });
-  const { data: brokers } = useQuery({ queryKey: ["brokers"], queryFn: getBrokers, staleTime: 60_000 });
+  const { data: brokers } = useQuery({ queryKey: ["broker-sources"], queryFn: getBrokerSources, staleTime: 60_000 });
   const scopeOptions = useScopes(scope);
   const typeOptions = directory.observerTypes;
   const observers = directory.observers;

@@ -578,6 +578,7 @@
       "observations_many": "{{count}} observations",
       "heardBy_one": "Reçu par {{count}} observateur",
       "heardBy_other": "Reçu par {{count}} observateurs",
+      "via": "Via {{brokers}}",
       "heardBy_many": "Reçu par {{count}} observateurs",
       "heardTimes_one": "Reçu une fois",
       "heardTimes_other": "Reçu {{count}} fois",

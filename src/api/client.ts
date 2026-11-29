@@ -1,6 +1,6 @@
 import { API_BASE, DEFAULT_PAGE_SIZE } from "../lib/constants";
 import { noteRateLimited, noteRequestOk, parseRetryAfter } from "./rate-limit";
-import type { CursorPage, PacketSummary, PacketDetail, IataCode, RegionSummary, Region, BrokerStatus, RouteEvidence, KnownRoute, CrossIATARoute, TraceTagSummary, TraceType, TraceDetail } from "../types/api";
+import type { CursorPage, PacketSummary, PacketDetail, IataCode, RegionSummary, Region, BrokerSource, BrokerStatus, RouteEvidence, KnownRoute, CrossIATARoute, TraceTagSummary, TraceType, TraceDetail } from "../types/api";
 import type { ChannelPage, ChannelMessage } from "../features/channels/types";
 import type { ObserverSummary, Observer, AdvertObservation, ObserverDirectoryPage, ObserverDirectorySort } from "../features/observers/types";
 import type { Node, NodeActivity, NodeObservation, NodeNeighbor, NodeLatestReading, NodePage, NodeSort, NodeTelemetry, NodeTelemetryRange, NodePolling, NodePoller } from "../features/nodes/types";
@@ -197,6 +197,16 @@ export async function getChannelMessagesPage(
 
 export function getBrokers(): Promise<BrokerStatus[]> {
   return request("/brokers");
+}
+
+// The broker filter's names. A server before 2.3.1 has no such route, so its own connections stand in.
+export async function getBrokerSources(): Promise<BrokerSource[]> {
+  try {
+    return await request<BrokerSource[]>("/brokers/sources");
+  } catch (err) {
+    if (!isNotFound(err)) throw err;
+    return (await getBrokers()).map((b) => ({ name: b.name }));
+  }
 }
 
 // Transport scope names (e.g. "#bc", "#west") for the scope filter dropdowns. With IATAs the server
