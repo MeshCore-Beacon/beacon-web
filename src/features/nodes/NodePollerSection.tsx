@@ -61,7 +61,8 @@ export function ForeignReadingsOnly({ data }: { data: NodePoller }) {
 
 // Slot count, seat meter, legend and the claim lines, without a frame so the panel and the dashboard share it.
 // A foreign claim takes no requests here, so its seats and request lines are left out.
-export function PollerSlots({ claim, readings24h, foreignReadings24h = 0 }: { claim: NonNullable<NodePoller["claim"]>; readings24h: number; foreignReadings24h?: number }) {
+// `tags` sit at the right of the count, where the repeater cards carry theirs.
+export function PollerSlots({ claim, readings24h, foreignReadings24h = 0, tags }: { claim: NonNullable<NodePoller["claim"]>; readings24h: number; foreignReadings24h?: number; tags?: ReactNode }) {
   const { t } = useTranslation();
   const { slots } = claim;
   const foreign = claim.foreign === true;
@@ -75,6 +76,7 @@ export function PollerSlots({ claim, readings24h, foreignReadings24h = 0 }: { cl
       <div className="mb-2 flex items-baseline gap-2 font-mono">
         <span className="text-xl font-semibold text-text-bright"><span>{slots.used}</span> <span className="text-text-dim">/ {slots.max}</span></span>
         <span className="text-[13px] text-text-muted">{t("nodeDetail.pollerView.slotsUsed")}</span>
+        {tags && <span className="ml-auto self-center">{tags}</span>}
       </div>
       {!foreign && <>
         <div role="img" aria-label={label} className={`flex gap-1 ${claim.live ? "" : "opacity-40"}`}>
@@ -233,7 +235,7 @@ export function NodePollerSection({ nodeId, onViewNode }: { nodeId: string; onVi
     return <>
       {stale}
       <Section title={t("nodeDetail.foreignObserver.readings24h")}>
-        <PollerClaimTags data={data} className="mb-2" />
+        <PollerClaimTags data={data} className="mb-2 justify-end" />
         <ForeignReadingsOnly data={data} />
       </Section>
     </>;
@@ -242,8 +244,7 @@ export function NodePollerSection({ nodeId, onViewNode }: { nodeId: string; onVi
   return <>
     {stale}
     <Section title={t("nodeDetail.pollerView.slots")}>
-      <PollerClaimTags data={data} className="mb-2" />
-      <PollerSlots claim={data.claim} readings24h={data.readings24h} foreignReadings24h={data.foreignReadings24h} />
+      <PollerSlots claim={data.claim} readings24h={data.readings24h} foreignReadings24h={data.foreignReadings24h} tags={<PollerClaimTags data={data} />} />
     </Section>
     <Section title={t("nodeDetail.pollerView.targets")}>
       <PollerTargets data={data} onViewNode={onViewNode} />
