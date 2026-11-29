@@ -321,6 +321,7 @@
         "noEvidence": "Inga annonser mottagna från den",
         "noClaim": "Den här radion har inget avläsningsanspråk.",
         "noTargets": "Den avläser inga repeatrar ännu.",
+        "localNote": "Lokalt läge. Observatören skickar inget anspråk, så platser och inloggningsstatus är inte kända.",
         "loadFailed": "Kunde inte läsa in pollaren."
       },
       "foreignObserver": {
@@ -336,6 +337,11 @@
         "sourceSome": "Innehåller externa mätvärden",
         "readings24h": "Externa mätvärden på 24 h",
         "noClaim": "Den skickar mätvärden utan avläsningsanspråk, så det finns inga repeatrar att visa.",
+        "localTag": "Lokal",
+        "localInfo": "Körs i lokalt läge: den avläser repeatrar som ägaren har ställt in för hand och följer ingen server.",
+        "localSourceInfo": "Avläses av en observatör i lokalt läge, inställd av sin ägare. Den här servern hanterar den inte.",
+        "localSourceAll": "Lokal källa",
+        "localSourceSome": "Innehåller lokala mätvärden",
         "confirm": "Repeatern kontrolleras redan av en observatör som den här webbplatsen inte hanterar. Dess ägare kan ha ställt in det själv, eller så hanteras den av annan programvara. Dess mätvärden visas redan här. Om du begär telemetri kontrollerar en andra observatör också repeatern, vilket ger mer trafik i meshnätet. Fortsätta?",
         "continue": "Fortsätt",
         "cancel": "Avbryt"
@@ -411,6 +417,7 @@
       "observer": "Observatör",
       "poller": "Pollare",
       "foreignPoller": "Extern pollare",
+      "localPoller": "Lokal pollare",
       "empty": "Inga noder",
       "neighbors_one": "{{formatted}} granne",
       "neighbors_other": "{{formatted}} grannar",
@@ -1099,6 +1106,8 @@
         "accepting": "tar emot förfrågningar",
         "notAccepting": "tar inte emot förfrågningar",
         "notPolling": "avläser inte just nu",
+        "repeaters": "Repeatrar",
+        "localMode": "Lokalt läge",
         "help": "Vad den här radion avläser för telemetri: platserna den erbjuder och vem som har dem, hur många av dess repeatrar som svarar, mätvärdena den hämtat på 24 timmar och dess senaste anspråk. Öppna noden för att se varje repeater."
       },
       "pollerBadge": "Pollare",

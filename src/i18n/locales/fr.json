@@ -327,6 +327,7 @@
         "noEvidence": "Aucune annonce reçue de ce répéteur",
         "noClaim": "Cette radio n’a aucune déclaration d’interrogation.",
         "noTargets": "Elle n’interroge encore aucun répéteur.",
+        "localNote": "Mode local. Cet observateur n’envoie aucune déclaration, donc les places et l’état de connexion ne sont pas connus.",
         "loadFailed": "Impossible de charger l’interrogateur."
       },
       "foreignObserver": {
@@ -342,6 +343,11 @@
         "sourceSome": "Inclut des mesures externes",
         "readings24h": "Mesures externes en 24 h",
         "noClaim": "Il envoie des mesures sans annonce de sondage, il n’y a donc aucun répéteur à lister.",
+        "localTag": "Local",
+        "localInfo": "Fonctionne en mode local : il interroge des répéteurs que son propriétaire a configurés à la main et ne suit aucun serveur.",
+        "localSourceInfo": "Interrogé par un observateur en mode local, configuré par son propriétaire. Ce serveur ne le gère pas.",
+        "localSourceAll": "Source locale",
+        "localSourceSome": "Inclut des mesures locales",
         "confirm": "Ce répéteur est déjà vérifié par un observateur que ce site ne gère pas. Son propriétaire l’a peut-être configuré lui-même, ou un autre logiciel le gère peut-être. Ses mesures s’affichent déjà ici. Demander la télémétrie fera aussi vérifier le répéteur par un second observateur, ce qui ajoute du trafic sur le maillage. Continuer ?",
         "continue": "Continuer",
         "cancel": "Annuler"
@@ -418,6 +424,7 @@
       "observer": "Observateur",
       "poller": "Interrogateur",
       "foreignPoller": "Interrogateur externe",
+      "localPoller": "Interrogateur local",
       "empty": "Aucun nœud",
       "neighbors_one": "{{formatted}} voisin",
       "neighbors_other": "{{formatted}} voisins",
@@ -1197,6 +1204,8 @@
         "accepting": "accepte les demandes",
         "notAccepting": "n'accepte pas les demandes",
         "notPolling": "aucune interrogation en cours",
+        "repeaters": "Répéteurs",
+        "localMode": "Mode local",
         "help": "Ce que cette radio interroge pour la télémétrie : les places de demande qu'elle offre et qui les occupe, combien de ses répéteurs répondent, les mesures rapportées en 24 heures et sa dernière déclaration. Ouvrez le nœud pour voir chaque répéteur."
       },
       "pollerBadge": "Interrogateur",

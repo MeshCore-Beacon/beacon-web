@@ -25,6 +25,19 @@ describe("NodeChips", () => {
     expect(screen.getByText("Poller")).toBeInTheDocument();
   });
 
+  it("names a local poller on the dashed outline, with its own info tip on the worded chip", () => {
+    const { rerender } = render(<RoleChip role="poller" glyphOnly local />);
+    const glyph = screen.getByRole("img", { name: "Local poller" });
+    expect(glyph).toHaveClass("border-dashed", "border-text-muted/60");
+    expect(glyph).toHaveAttribute("data-local");
+    expect(glyph).not.toHaveAttribute("data-foreign");
+    rerender(<RoleChip role="poller" local />);
+    expect(screen.getByText("Local poller")).toHaveClass("border-dashed");
+    expect(screen.getByRole("button", { name: /Runs in local mode: it polls repeaters its owner set up by hand and follows no server\./ })).toBeInTheDocument();
+    rerender(<RoleChip role="observer" local />);
+    expect(screen.getByText("Observer")).not.toHaveClass("border-dashed");
+  });
+
   it("upper-cases a worded role chip but keeps caution text in normal case", () => {
     render(<><RoleChip role="poller" /><CautionChip>Careful</CautionChip></>);
     expect(screen.getByText("Poller")).toHaveClass("uppercase");

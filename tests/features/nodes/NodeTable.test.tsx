@@ -320,6 +320,13 @@ describe("NodeTable role icons", () => {
     expect(screen.getByRole("tooltip")).toHaveTextContent("Foreign poller");
   });
 
+  it("draws a local poller's glyph with the same dashed outline and names it", async () => {
+    mount([node({ id: "l", name: "Shed", isObserver: true, isPoller: true, isLocalPoller: true })]);
+    const pulse = within((await screen.findByText("Shed")).closest("tr")!).getByRole("img", { name: "Local poller" });
+    expect(pulse).toHaveClass("border-dashed", "border-text-muted/60", "text-[#ffb454]");
+    expect(pulse).toHaveAttribute("data-local");
+  });
+
   it("keeps the solid poller glyph when isForeignPoller is absent", async () => {
     mount([node({ id: "p", name: "Pol", isObserver: true, isPoller: true })]);
     const pulse = within((await screen.findByText("Pol")).closest("tr")!).getByRole("img", { name: "Poller" });

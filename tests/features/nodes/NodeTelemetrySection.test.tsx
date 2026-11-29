@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import NodeTelemetrySection from "../../../src/features/nodes/NodeTelemetrySection";
 import { getNodePolling, getNodeTelemetry, getServerInfo } from "../../../src/api/client";
@@ -187,8 +187,12 @@ describe("NodeTelemetrySection", () => {
       expect(rows[0]).toHaveTextContent("Foreign");
       expect(rows[0]).toHaveTextContent("Signed");
       expect(rows[0]).toHaveTextContent("follows other.example.org");
+      expect(rows[0]!.querySelector("[data-chip=local-observer]")).toBeNull();
       expect(rows[1]).not.toHaveTextContent("Signed");
       expect(rows[1]).toHaveTextContent("sends readings only");
+      expect(rows[1]!.querySelector("[data-chip=local-observer]")).toHaveTextContent("Local");
+      expect(rows[1]!.querySelector("[data-chip=foreign-observer]")).toBeNull();
+      expect(within(rows[1] as HTMLElement).getByRole("button", { name: /Polled by an observer in local mode, set up by its owner\. This server does not manage it\./ })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Lakeside" }));
       expect(onViewObserver).toHaveBeenCalledWith("obs-far", "poller");
     });
@@ -201,6 +205,16 @@ describe("NodeTelemetrySection", () => {
       expect(screen.getByText("Lakeside")).toBeInTheDocument();
       expect(screen.queryByText("Also checked by an outside observer")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "HOWL V4.2" })).not.toBeInTheDocument();
+    });
+
+    it("calls the source local when every outside reporter sends no claim", async () => {
+      const shed = { ...lakeside, observerId: "obs-local", name: "Shed", pollHost: null, signed: false, claimed: false };
+      mockTelemetry.mockResolvedValue({ ...tele([point]), foreign: "all" });
+      mockPolling.mockResolvedValue(polling({ poller: null, foreign: [shed] }));
+      renderSection();
+      expect(await screen.findByText("Local source")).toBeInTheDocument();
+      expect(screen.queryByText("Foreign source")).not.toBeInTheDocument();
+      expect(screen.queryByText("Foreign")).not.toBeInTheDocument();
     });
 
     it("shows the list before any reading is stored", async () => {

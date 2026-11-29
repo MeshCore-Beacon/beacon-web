@@ -513,6 +513,17 @@ describe("NodeDetailPanel identity chips", () => {
     expect(within(row).getByRole("button", { name: /more information/i })).toBeInTheDocument();
   });
 
+  it("names a local poller on one dashed chip with its info tip", async () => {
+    mockGetNode.mockResolvedValue({ ...node, isObserver: true, isPoller: true, isLocalPoller: true });
+    const { container } = renderPanel();
+    await screen.findByText("Self Node");
+    const row = container.querySelector("[data-chips]") as HTMLElement;
+    expect(order(row)).toEqual(["type", "observer", "poller"]);
+    expect(within(row).getByText("Local poller")).toHaveClass("border-dashed");
+    expect(within(row).queryByText("Foreign poller")).not.toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: /Runs in local mode/ })).toBeInTheDocument();
+  });
+
   it("shows no Foreign tag when isForeignPoller is absent or isPoller is false", async () => {
     mockGetNode.mockResolvedValue({ ...node, isObserver: true, isForeignPoller: true });
     const { container } = renderPanel();
