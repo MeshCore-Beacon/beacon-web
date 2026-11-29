@@ -12,6 +12,7 @@ import { hasNodeTelemetry } from "./telemetry";
 import { useNodePolling, useNodeTelemetry, type NodeTelemetryRange } from "./useNodeTelemetry";
 import type { Node, NodeTelemetry } from "./types";
 import { AlsoCheckedTag, AlsoReportedBy, TelemetrySourceTag } from "./ForeignObserver";
+import { allLocal } from "./poller-seats";
 
 const CHART_HEIGHT = 130;
 const RANGES: { value: NodeTelemetryRange; key: "24h" | "7d" | "30d" }[] = [
@@ -104,7 +105,7 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
           onChange={(v) => setRange(v as NodeTelemetryRange)}
           options={RANGES.map((r) => ({ value: r.value, label: t(`stats.ranges.${r.key}`) }))}
         />
-        <TelemetrySourceTag foreign={source?.foreign} />
+        <TelemetrySourceTag foreign={source?.foreign} local={allLocal(foreign)} />
       </div>
       {drawn ? (
         <div className="mt-2 flex flex-col gap-2">

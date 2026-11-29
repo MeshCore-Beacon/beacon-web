@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { NodePoller } from "./types";
+import type { NodePoller, NodePollingForeign } from "./types";
 
 type Slots = NonNullable<NodePoller["claim"]>["slots"];
 export type SeatKind = "own" | "requested" | "free" | "closed";
@@ -25,7 +25,12 @@ export function seatParts(seats: Record<SeatKind, number>, t: TFunction): { kind
   return parts;
 }
 
-// An observer that only sends readings has no claim but is still one this server does not manage.
-export function isForeignPoller(data: NodePoller): boolean {
-  return data.claim ? data.claim.foreign === true : (data.foreignReadings24h ?? 0) > 0;
+// Readings and no claim at all is what the firmware's local mode sends.
+export function isLocalPoller(data: NodePoller): boolean {
+  return !data.claim && (data.foreignReadings24h ?? 0) > 0;
+}
+
+// The readings carry no source, so a panel reads as local only when every outside reporter listed sends no claim.
+export function allLocal(foreign: NodePollingForeign[] | undefined): boolean {
+  return !!foreign && foreign.length > 0 && foreign.every((f) => f.claimed === false);
 }

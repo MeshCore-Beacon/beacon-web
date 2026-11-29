@@ -175,7 +175,7 @@ export function NodeDetailPanel({ nodeId, onClose, onViewObserver, onOpenObserve
   const chips = node && <>
     <TypeChip typeName={node.nodeTypeName} />
     {(node.isObserver || node.isPoller) && <RoleChip role="observer" />}
-    {node.isPoller && <RoleChip role="poller" foreign={node.isForeignPoller === true} />}
+    {node.isPoller && <RoleChip role="poller" foreign={node.isForeignPoller === true} local={node.isLocalPoller === true} />}
     <ForeignNodeBadge possiblyForeign={node.possiblyForeign} />
     {node.meshmapper?.carpeater && (
       <Tooltip label={t("nodeDetail.carpeaterHint")} focusable>

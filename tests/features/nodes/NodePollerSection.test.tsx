@@ -295,6 +295,36 @@ describe("NodePollerSection states", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
+  it("lists a local poller's repeaters with only what a reading tells, under a note", async () => {
+    const bare = { role: "unassigned" as const, rank: null, state: "", lastAttempt: null, lastOk: null, claimedSnr: null, evidenceSnr: null, evidenceCount: 0 };
+    const { onViewNode } = mount({ claim: null, readings24h: 9, foreignReadings24h: 9, targets: [target({ ...bare, latestReadingRssi: -91.4, latestReadingSigned: true }), target({ ...bare, nodeId: null, publicKey: key("c0ffee11"), name: "Bravo" })] });
+    expect(await screen.findByText("Local mode. This observer reports no claim, so slots and login state are not known.")).toBeInTheDocument();
+    expect(document.querySelector("[data-claim-tags] [data-chip=local-observer]")).toHaveTextContent("Local");
+    expect(screen.getByRole("button", { name: /Runs in local mode: it polls repeaters its owner set up by hand and follows no server\./ })).toBeInTheDocument();
+    expect(screen.getByText("9")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByText("This radio has no polling claim.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/no repeaters to list/)).not.toBeInTheDocument();
+    const alpha = card("Alpha");
+    expect(alpha.parentElement).not.toHaveClass("opacity-50");
+    expect(within(alpha).getByText("RSSI")).toBeInTheDocument();
+    expect(within(alpha).getByText("-91")).toBeInTheDocument();
+    expect(within(alpha).getByText("Reading")).toBeInTheDocument();
+    expect(alpha.querySelector("[data-reading-signed]")).not.toBeNull();
+    for (const gone of ["Own", "Not assigned", "Last reply", "SNR", "No adverts heard from it", "never"]) expect(within(alpha).queryByText(gone)).not.toBeInTheDocument();
+    expect(alpha.querySelector("[data-state]")).toBeNull();
+    fireEvent.click(within(alpha).getByRole("button", { name: "Alpha" }));
+    expect(onViewNode).toHaveBeenCalledWith("n-a");
+    expect(within(card("Bravo")).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("keeps the readings-only line when an older server lists no repeaters for it", async () => {
+    mount({ claim: null, readings24h: 4, foreignReadings24h: 4, targets: [] });
+    expect(await screen.findByText("It sends readings without a polling claim, so there are no repeaters to list.")).toBeInTheDocument();
+    expect(screen.getByText("Local")).toBeInTheDocument();
+    expect(document.querySelector("[data-target]")).toBeNull();
+  });
+
   it("says so when it polls nothing yet", async () => {
     mount(poller({ targets: [] }, { slots: { max: 8, used: 0, own: 0, requested: 0, free: 8 } }));
     expect(await screen.findByText("It polls no repeaters yet.")).toBeInTheDocument();

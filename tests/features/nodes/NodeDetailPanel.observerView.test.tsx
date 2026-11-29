@@ -187,12 +187,28 @@ describe("NodeDetailPanel Poller view", () => {
     expect(document.querySelector("[data-seat]")).toBeNull();
   });
 
-  it("shows the reading count of a foreign observer that sends readings without a claim", async () => {
+  it("offers Poller for a local poller and lists the repeaters its readings name", async () => {
+    pollingOn();
+    vi.mocked(getNode).mockResolvedValue({ ...pollerNode, isLocalPoller: true });
+    vi.mocked(getNodePoller).mockResolvedValue({
+      claim: null, readings24h: 5, foreignReadings24h: 5,
+      targets: poller.targets.map((target) => ({ ...target, role: "unassigned" as const, rank: null, state: "", lastAttempt: null, lastOk: null, claimedSnr: null, evidenceSnr: null, evidenceCount: 0 })),
+    });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Poller" }));
+    expect(await screen.findByText("Far Repeater")).toBeInTheDocument();
+    expect(screen.getByText("Local mode. This observer reports no claim, so slots and login state are not known.")).toBeInTheDocument();
+    expect(document.querySelector("[data-claim-tags] [data-chip=local-observer]")).toHaveTextContent("Local");
+    expect(document.querySelector("[data-seat]")).toBeNull();
+  });
+
+  it("shows the reading count of an observer that sends readings without a claim, as an older server answers", async () => {
     pollingOn();
     vi.mocked(getNodePoller).mockResolvedValue({ claim: null, readings24h: 5, foreignReadings24h: 5, targets: [] });
     mount({ view: "poller" });
     expect(await screen.findByText("It sends readings without a polling claim, so there are no repeaters to list.")).toBeInTheDocument();
-    expect(screen.getByText("Foreign")).toBeInTheDocument();
+    expect(screen.getByText("Local")).toBeInTheDocument();
+    expect(screen.queryByText("Foreign")).not.toBeInTheDocument();
     expect(screen.queryByText("Signed")).not.toBeInTheDocument();
     expect(screen.queryByText("This radio has no polling claim.")).not.toBeInTheDocument();
   });

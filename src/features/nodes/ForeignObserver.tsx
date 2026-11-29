@@ -10,12 +10,13 @@ import type { NodePollingForeign, TelemetryForeign } from "./types";
 const TAG = "inline-flex shrink-0 items-center rounded-sm border px-1.5 py-px font-mono text-[10px] font-semibold tracking-wider uppercase";
 const OUTSIDE = `${TAG} border-dashed border-text-muted/60 text-text-normal`;
 
-function OutsideTag({ label }: { label: string }) {
+// info overrides the foreign note, for a local-mode observer.
+function OutsideTag({ label, info, chip = "foreign-observer" }: { label: string; info?: string; chip?: "foreign-observer" | "local-observer" }) {
   const { t } = useTranslation();
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
-      <span data-chip="foreign-observer" className={OUTSIDE}>{label}</span>
-      <InfoTip text={t("nodeDetail.foreignObserver.info")} />
+      <span data-chip={chip} className={OUTSIDE}>{label}</span>
+      <InfoTip text={info ?? t("nodeDetail.foreignObserver.info")} />
     </span>
   );
 }
@@ -25,10 +26,17 @@ export function ForeignObserverTag() {
   return <OutsideTag label={t("nodeDetail.foreignObserver.tag")} />;
 }
 
+// source is for a repeater's reporter, the default for the local-mode observer itself.
+export function LocalObserverTag({ source = false }: { source?: boolean }) {
+  const { t } = useTranslation();
+  return <OutsideTag chip="local-observer" label={t("nodeDetail.foreignObserver.localTag")} info={t(source ? "nodeDetail.foreignObserver.localSourceInfo" : "nodeDetail.foreignObserver.localInfo")} />;
+}
+
 // One tag for a telemetry panel, from the server's count of foreign readings behind it.
-export function TelemetrySourceTag({ foreign }: { foreign: TelemetryForeign | undefined }) {
+export function TelemetrySourceTag({ foreign, local = false }: { foreign: TelemetryForeign | undefined; local?: boolean }) {
   const { t } = useTranslation();
   if (foreign !== "all" && foreign !== "some") return null;
+  if (local) return <OutsideTag chip="local-observer" label={t(foreign === "all" ? "nodeDetail.foreignObserver.localSourceAll" : "nodeDetail.foreignObserver.localSourceSome")} info={t("nodeDetail.foreignObserver.localSourceInfo")} />;
   return <OutsideTag label={t(foreign === "all" ? "nodeDetail.foreignObserver.sourceAll" : "nodeDetail.foreignObserver.sourceSome")} />;
 }
 
@@ -62,7 +70,7 @@ export function AlsoReportedBy({ foreign, onView }: { foreign: NodePollingForeig
             ) : (
               <span className="text-text-normal"><EmojiText text={f.name} /></span>
             )}
-            <ForeignObserverTag />
+            {f.claimed === false ? <LocalObserverTag source /> : <ForeignObserverTag />}
             {f.signed && <SignedChip />}
             {f.pollHost && <span className="text-text-dim">{t("nodeDetail.foreignObserver.follows", { host: f.pollHost })}</span>}
             {!f.claimed && <span className="text-text-dim">{t("nodeDetail.foreignObserver.readingsOnly")}</span>}
