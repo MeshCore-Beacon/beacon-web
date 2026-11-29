@@ -121,6 +121,8 @@ export interface PacketDetail {
   observationCount: number;
   // trace packets only: the resolved intended route from the trace's path hashes (one hop per hash)
   resolvedRoute?: ResolvedHop[];
+  // brokers the packet arrived through, by name; absent before 2.3.1, empty for older packets
+  brokers?: string[];
   observations: Observation[];
 }
 
@@ -152,6 +154,11 @@ export interface Region extends RegionSummary {
 export interface BrokerStatus {
   name: string;
   connected: boolean;
+}
+
+// A broker any observer was seen on in the last 30 days: the values of the observer lists' broker filter.
+export interface BrokerSource {
+  name: string;
 }
 
 // known routes — fully resolved multi-hop paths discovered at ingest, where every hop matched a node

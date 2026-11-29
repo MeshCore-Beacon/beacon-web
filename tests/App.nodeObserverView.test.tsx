@@ -7,7 +7,7 @@ vi.mock("../src/api/ws-manager", () => ({ WsManager: class {
   connect() {} disconnect() {} pause() {} resume() { return false; } updateSubscription() {}
 } }));
 vi.mock("../src/api/client", () => ({
-  getRegions: async () => [], getRegion: async () => ({ iatas: [] }), getBrokers: async () => [], getScopes: async () => [],
+  getRegions: async () => [], getRegion: async () => ({ iatas: [] }), getBrokerSources: async () => [], getScopes: async () => [],
   getObserver: async (id: string) => ({ id, publicKey: id === "o-node" ? "AB12" : "cd34" }),
   getNodesPage: async (_r: unknown, { pubkey }: { pubkey: string }) => ({ items: pubkey === "ab12" ? [{ id: "n-obs", publicKey: "ab12" }] : [], nextCursor: null, hasMore: false }),
 }));

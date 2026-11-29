@@ -70,6 +70,27 @@ describe("NodePollerSection summary", () => {
     expect(screen.queryByText(/Not currently polling/)).not.toBeInTheDocument();
   });
 
+  it("follows the radio's own slot limit", async () => {
+    mount(poller({}, { slots: { max: 12, used: 9, own: 5, requested: 4, free: 3 } }));
+    expect(await screen.findByRole("img")).toHaveAccessibleName("9 of 12 slots used: 5 own, 4 requested, 3 free");
+    expect(screen.getByText("/ 12")).toBeInTheDocument();
+    expect(screen.getByRole("img").querySelectorAll("[data-seat]")).toHaveLength(12);
+  });
+
+  it("shows the poll interval only when the claim reports one", async () => {
+    const first = mount(poller({}, { pollIntervalMinutes: 60 }));
+    expect(await screen.findByText("Poll interval")).toBeInTheDocument();
+    expect(screen.getByText("every hour")).toBeInTheDocument();
+    first.client.clear();
+    document.body.innerHTML = "";
+    mount(poller({}, { pollIntervalMinutes: 45 }));
+    expect(await screen.findByText("every 45 min")).toBeInTheDocument();
+    document.body.innerHTML = "";
+    mount(poller({}, { pollIntervalMinutes: null }));
+    await screen.findByText("Last claim");
+    expect(screen.queryByText("Poll interval")).not.toBeInTheDocument();
+  });
+
   it("shortens a large reading count as the Atlas tile does", async () => {
     mount(poller({ readings24h: 14_732 }));
     expect(await screen.findByText("14.7k")).toBeInTheDocument();
@@ -132,6 +153,43 @@ describe("NodePollerSection repeaters", () => {
     expect(c.getByText("SNR").nextElementSibling).toHaveTextContent("11.25");
     expect(c.getByText("Reading").nextElementSibling).toHaveTextContent("3m ago");
     expect(c.getByText("22 adverts heard, 10.40 dB")).toBeInTheDocument();
+  });
+
+  it("shows the reply RSSI in the SNR colour, rounded", async () => {
+    mount(poller({ targets: [target({ latestReadingRssi: -87.4 })] }));
+    await screen.findByText("Alpha");
+    const value = within(card("Alpha")).getByText("RSSI").nextElementSibling;
+    expect(value).toHaveTextContent(/^-87$/);
+    expect(value).toHaveClass("text-text-normal");
+  });
+
+  it("shows the RSSI placeholder when it is null or absent", async () => {
+    mount(poller({ targets: [target({ latestReadingRssi: null }), target({ nodeId: "n-b", publicKey: key("b"), name: "Bravo" })] }));
+    await screen.findByText("Alpha");
+    for (const name of ["Alpha", "Bravo"]) {
+      const value = within(card(name)).getByText("RSSI").nextElementSibling;
+      expect(value).toHaveTextContent("\u2014");
+      expect(value).toHaveClass("text-text-normal");
+    }
+  });
+
+  it("gives a signed reading a Signed chip beside the card's tags, and nothing otherwise", async () => {
+    mount(poller({ targets: [
+      target({ latestReadingSigned: true }),
+      target({ nodeId: "n-b", publicKey: key("b"), name: "Bravo", latestReadingSigned: false }),
+      target({ nodeId: "n-c", publicKey: key("c"), name: "Charlie" }),
+    ] }));
+    await screen.findByText("Alpha");
+    const mark = card("Alpha").querySelector("[data-reading-signed]") as HTMLElement;
+    expect(mark).toHaveTextContent(/^Signed$/);
+    expect(mark).toHaveClass("text-green");
+    expect(within(card("Alpha")).getByText("Own").parentElement).toContainElement(mark);
+    expect(within(card("Alpha")).getByText("Reading").nextElementSibling).not.toContainElement(mark);
+    const trigger = mark.parentElement!;
+    expect(trigger).toHaveAttribute("tabindex", "0");
+    expect(trigger).toHaveAccessibleDescription(/signed by the observer with its own key/);
+    expect(card("Bravo").querySelector("[data-reading-signed]")).toBeNull();
+    expect(card("Charlie").querySelector("[data-reading-signed]")).toBeNull();
   });
 
   it("says never and no adverts when there is nothing yet", async () => {

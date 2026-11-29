@@ -15,9 +15,10 @@ import { requestLine } from "../requestStatus";
 import { StatusDot } from "../StatusDot";
 import type { TelemetryRequest } from "../types";
 import { ProfileSection } from "./ProfileSection";
+import { ForeignPollerConfirm } from "../ForeignPollerConfirm";
 import { useSessionEnded } from "./useSessionEnded";
 
-type Mode = "password" | "remove" | null;
+type Mode = "password" | "remove" | "foreign" | null;
 
 function RequestRow({ request }: { request: TelemetryRequest }) {
   const { t } = useTranslation();
@@ -35,7 +36,15 @@ function RequestRow({ request }: { request: TelemetryRequest }) {
     },
     onError: ended,
   });
-  const enable = useSessionMutation({ mutationFn: () => requests.update(request.id, { enabled: true }), onSuccess: refetch, onError: ended });
+  // acknowledgeForeign only after the server asked with 409 foreign_poller and the user agreed.
+  const enable = useSessionMutation({
+    mutationFn: (ack: boolean) => requests.update(request.id, ack ? { enabled: true, acknowledgeForeign: true } : { enabled: true }),
+    onSuccess: refetch,
+    onError: (err, ack) => {
+      if (!ack && errorCode(err) === "foreign_poller") setMode("foreign");
+      ended(err);
+    },
+  });
   const remove = useSessionMutation({ mutationFn: () => requests.remove(request.id), onSuccess: refetch, onError: ended });
   const error = savePassword.error ?? enable.error ?? remove.error;
   // Only a new password restarts these; the server ignores enable and refuses a blank login on a stopped one.
@@ -121,13 +130,22 @@ function RequestRow({ request }: { request: TelemetryRequest }) {
         </div>
       )}
 
+      {mode === "foreign" && (
+        <ForeignPollerConfirm
+          size="md"
+          className="border-t border-border-subtle pt-3"
+          onCancel={() => { setMode(null); enable.reset(); }}
+          onContinue={() => { setMode(null); enable.mutate(true); }}
+        />
+      )}
+
       {mode === null && (
         <div className="flex flex-wrap gap-2">
           <FormButton type="button" variant="outline" size="md" disabled={busy} aria-label={t(needsNew ? "account.requests.enterNewPasswordNamed" : "account.requests.changePasswordNamed", { name })} onClick={() => setMode("password")}>
             {t(needsNew ? "account.requests.enterNewPassword" : "account.requests.changePassword")}
           </FormButton>
           {request.status === "disabled" && !observer && (
-            <FormButton type="button" variant="outline" size="md" busy={enable.isPending} busyLabel={t("account.requests.enabling")} aria-label={t("account.requests.reenableNamed", { name })} onClick={() => enable.mutate()}>
+            <FormButton type="button" variant="outline" size="md" busy={enable.isPending} busyLabel={t("account.requests.enabling")} aria-label={t("account.requests.reenableNamed", { name })} onClick={() => enable.mutate(false)}>
               {t("account.requests.reenable")}
             </FormButton>
           )}
@@ -136,7 +154,7 @@ function RequestRow({ request }: { request: TelemetryRequest }) {
           </FormButton>
         </div>
       )}
-      {error != null && <FormStatus kind="error">{stopped && errorCode(error) === "password_invalid" ? t("account.requests.errors.password_invalid_stopped") : requestErrorText(t, error)}</FormStatus>}
+      {error != null && errorCode(error) !== "foreign_poller" && <FormStatus kind="error">{stopped && errorCode(error) === "password_invalid" ? t("account.requests.errors.password_invalid_stopped") : requestErrorText(t, error)}</FormStatus>}
     </li>
   );
 }

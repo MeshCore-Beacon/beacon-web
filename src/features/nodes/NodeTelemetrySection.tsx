@@ -11,6 +11,7 @@ import { buildNodeCharts } from "./nodeTelemetryOptions";
 import { hasNodeTelemetry } from "./telemetry";
 import { useNodePolling, useNodeTelemetry, type NodeTelemetryRange } from "./useNodeTelemetry";
 import type { Node, NodeTelemetry } from "./types";
+import { AlsoCheckedTag, AlsoReportedBy, TelemetrySourceTag } from "./ForeignObserver";
 
 const CHART_HEIGHT = 130;
 const RANGES: { value: NodeTelemetryRange; key: "24h" | "7d" | "30d" }[] = [
@@ -21,7 +22,8 @@ const RANGES: { value: NodeTelemetryRange; key: "24h" | "7d" | "30d" }[] = [
 
 // Lazy chunk: the only node-panel code that pulls in ECharts. The panel mounts it only for a
 // repeater or room server on a server with polling on.
-export default function NodeTelemetrySection({ node, onViewObserver, extra, info }: { node: Node; onViewObserver?: (observerId: string) => void; extra?: ReactNode; info?: string[] }) {
+// onViewObserver's view is "poller" for an observer this server does not manage, which has no Observer role here.
+export default function NodeTelemetrySection({ node, onViewObserver, extra, info }: { node: Node; onViewObserver?: (observerId: string, view?: "poller") => void; extra?: ReactNode; info?: string[] }) {
   const { t } = useTranslation();
   const colors = useChartColors();
   const { temperature: tempUnit } = useDisplayUnits();
@@ -69,13 +71,16 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
   if (telemetry.unsupported || (telemetry.isError && !seenData)) return bare;
 
   const poller = polling.data?.poller ?? null;
-  if (!hasData && !poller && !seenData) return bare;
+  const foreign = polling.data?.foreign ?? [];
+  const foreignBlock = <AlsoReportedBy foreign={foreign} onView={onViewObserver && ((id) => onViewObserver(id, "poller"))} />;
+  if (!hasData && !poller && foreign.length === 0 && !seenData) return bare;
 
   const polled = !!(data?.polled || polling.data?.polled || seenData);
   if (!hasData && !polled) {
     return (
       <FoldSection id="node-telemetry" title={t("nodeDetail.telemetry.title")} info={info} summary={pollSummary}>
-        <div className="font-mono text-[13px] text-text-dim">{t("nodeDetail.telemetry.waiting", { name: poller!.name })}</div>
+        {poller && <div className="font-mono text-[13px] text-text-dim">{t("nodeDetail.telemetry.waiting", { name: poller.name })}</div>}
+        {foreignBlock}
         {extraBlock}
       </FoldSection>
     );
@@ -91,13 +96,16 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
   ];
   return (
     <FoldSection id="node-telemetry" title={t("nodeDetail.telemetry.title")} info={info} summary={pollSummary}>
-      <Segmented
-        size="xs"
-        ariaLabel={t("nodeDetail.telemetry.range")}
-        value={range}
-        onChange={(v) => setRange(v as NodeTelemetryRange)}
-        options={RANGES.map((r) => ({ value: r.value, label: t(`stats.ranges.${r.key}`) }))}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          size="xs"
+          ariaLabel={t("nodeDetail.telemetry.range")}
+          value={range}
+          onChange={(v) => setRange(v as NodeTelemetryRange)}
+          options={RANGES.map((r) => ({ value: r.value, label: t(`stats.ranges.${r.key}`) }))}
+        />
+        <TelemetrySourceTag foreign={source?.foreign} />
+      </div>
       {drawn ? (
         <div className="mt-2 flex flex-col gap-2">
           {cards.map(([id, key, title]) => {
@@ -112,7 +120,7 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
       )}
       {telemetry.isError && drawn && <div className="mt-1 font-mono text-[11px] text-text-muted">{t("common.loadFailed")}</div>}
       {(poller || latest != null) && (
-        <div data-poll-line className="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-text-muted">
+        <div data-poll-line className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-text-muted">
           <span aria-hidden data-fresh={String(!!poller)} className={`h-1.5 w-1.5 shrink-0 rounded-full ${poller ? "bg-green" : "bg-text-dim/30"}`} />
           <span>
             {t(poller ? "nodeDetail.telemetry.polledShort" : "nodeDetail.telemetry.lastReading")}
@@ -131,8 +139,10 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
             )}
             {standbys > 0 && <>{" · "}<span>{t("nodeDetail.telemetry.standby", { count: standbys })}</span></>}
           </span>
+          {poller && foreign.length > 0 && <AlsoCheckedTag />}
         </div>
       )}
+      {foreignBlock}
       {extraBlock}
     </FoldSection>
   );

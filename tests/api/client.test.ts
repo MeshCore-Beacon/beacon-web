@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getPackets, getNodesPage, getObserversPage, getScopes, getKnownRoutesPage, searchKnownRoutes, searchCrossIATARoutes, getChannels, getChannelMessagesPage, getTraces, getTraceDetail, getStatsSeries, getTopObservers, getTopAdvertisers, getTopTalkers, getStatsNodeTypes, getClockDrift, getIataBorder, getObserverActivity, getNodeActivity, getObserverComparison, isNotFound, getNodeTelemetry, getNodePolling, getServerInfo } from "../../src/api/client";
+import { getPackets, getNodesPage, getObserversPage, getScopes, getKnownRoutesPage, searchKnownRoutes, searchCrossIATARoutes, getChannels, getChannelMessagesPage, getTraces, getTraceDetail, getStatsSeries, getTopObservers, getTopAdvertisers, getTopTalkers, getStatsNodeTypes, getClockDrift, getIataBorder, getObserverActivity, getNodeActivity, getObserverComparison, isNotFound, getNodeTelemetry, getNodePolling, getServerInfo, getBrokerSources } from "../../src/api/client";
 import type { Feature, Polygon } from "geojson";
 import type { NodeSummary } from "../../src/features/nodes/types";
 import type { ObserverSummary } from "../../src/features/observers/types";
@@ -816,5 +816,30 @@ describe("getNodeTelemetry and getNodePolling", () => {
     mockFetchOnce({ serverVersion: "2.3.0", features: { polling: true } });
     const info = await getServerInfo();
     expect(info.features?.polling).toBe(true);
+  });
+});
+
+describe("getBrokerSources", () => {
+  it("reads the source brokers", async () => {
+    const getUrl = mockFetchOnce([{ name: "letsmesh" }, { name: "meshmapper" }]);
+    await expect(getBrokerSources()).resolves.toEqual([{ name: "letsmesh" }, { name: "meshmapper" }]);
+    expect(new URL(getUrl()).pathname).toMatch(/\/brokers\/sources$/);
+  });
+
+  it("falls back to the server's own connections on a 404", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      urls.push(new URL(url).pathname);
+      if (url.includes("/brokers/sources")) return { ok: false, status: 404, statusText: "Not Found", headers: new Headers(), json: async () => ({ error: { code: "not_found", message: "" } }) } as Response;
+      return { ok: true, json: async () => [{ name: "mqtt1", connected: true }, { name: "mqtt2", connected: false }] } as Response;
+    }));
+    await expect(getBrokerSources()).resolves.toEqual([{ name: "mqtt1" }, { name: "mqtt2" }]);
+    expect(urls.at(-1)).toMatch(/\/brokers$/);
+  });
+
+  it("does not fall back on another error", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500, statusText: "Oops", headers: new Headers(), json: async () => ({}) }) as Response));
+    await expect(getBrokerSources()).rejects.toMatchObject({ status: 500 });
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 });

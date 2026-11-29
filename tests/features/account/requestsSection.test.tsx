@@ -80,6 +80,26 @@ describe("telemetry requests section", () => {
     await waitFor(() => expect(requests.list).toHaveBeenCalledTimes(2));
   });
 
+  it("asks before re-enabling a request a foreign observer already covers, and resends with the acknowledgement", async () => {
+    await open();
+    vi.mocked(requests.update).mockRejectedValueOnce(authError("foreign_poller", 409)).mockResolvedValueOnce(req());
+    fireEvent.click(row("Ridge").getByRole("button", { name: /Re-enable/ }));
+    expect(await row("Ridge").findByText(/already being checked by an observer this site doesn't manage/)).toBeInTheDocument();
+    expect(row("Ridge").queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.click(row("Ridge").getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(requests.update).toHaveBeenLastCalledWith("r2", { enabled: true, acknowledgeForeign: true }));
+    expect(requests.update).toHaveBeenNthCalledWith(1, "r2", { enabled: true });
+  });
+
+  it("sends nothing more when the foreign-observer question is cancelled", async () => {
+    await open();
+    vi.mocked(requests.update).mockRejectedValueOnce(authError("foreign_poller", 409));
+    fireEvent.click(row("Ridge").getByRole("button", { name: /Re-enable/ }));
+    fireEvent.click(await row("Ridge").findByRole("button", { name: "Cancel" }));
+    expect(row("Ridge").getByRole("button", { name: /Re-enable/ })).toBeInTheDocument();
+    expect(requests.update).toHaveBeenCalledTimes(1);
+  });
+
   it("changes the password inline and clears the field", async () => {
     vi.mocked(requests.update).mockResolvedValue(req());
     await open();

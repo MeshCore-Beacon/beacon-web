@@ -64,6 +64,31 @@ describe("RequestTelemetry", () => {
     expect((screen.queryByLabelText("Guest password (optional)") as HTMLInputElement | null)?.value ?? "").toBe("");
   });
 
+  it("asks on a 409 foreign_poller and resends the same password with the acknowledgement", async () => {
+    vi.mocked(requests.create).mockRejectedValueOnce(authError("foreign_poller", 409)).mockResolvedValueOnce(req());
+    mount();
+    fireEvent.change(await screen.findByLabelText("Guest password (optional)"), { target: { value: "guest" } });
+    fireEvent.click(screen.getByRole("button", { name: "Request telemetry" }));
+    expect(await screen.findByText(/adds traffic on the mesh\. Continue\?/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(requests.create).toHaveBeenLastCalledWith("node-self", "guest", true));
+    expect(requests.create).toHaveBeenNthCalledWith(1, "node-self", "guest");
+  });
+
+  it("asks first when the polling view already lists a foreign observer, and sends nothing on Cancel", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["node-polling", "node-self"], { polled: true, latestReadingAt: null, poller: null, standbys: [], foreign: [{ observerId: "o", name: "Lakeside", pollHost: null, signed: false, claimed: true, latestReadingAt: null }] });
+    mount(client);
+    fireEvent.click(await screen.findByRole("button", { name: "Request telemetry" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(requests.create).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Request telemetry" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Request telemetry" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(requests.create).toHaveBeenCalledWith("node-self", undefined, true));
+  });
+
   it("sends no password when the field is empty", async () => {
     vi.mocked(requests.create).mockResolvedValue(req());
     mount();

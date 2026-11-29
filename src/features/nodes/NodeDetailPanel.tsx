@@ -108,8 +108,8 @@ function NodeQueryError({ section, previousData, isFetching, onRetry }: { sectio
 interface NodeDetailPanelProps {
   nodeId: string;
   onClose: () => void;
-  // another observer, e.g. a poller; may open its node panel
-  onViewObserver: (observerId: string) => void;
+  // another observer, e.g. a poller; may open its node panel, on `view` when given
+  onViewObserver: (observerId: string, view?: NodeView) => void;
   // this node's own observer dashboard; defaults to onViewObserver
   onOpenObserverDashboard?: (observerId: string) => void;
   onViewNode?: (nodeId: string) => void;
@@ -153,11 +153,16 @@ export function NodeDetailPanel({ nodeId, onClose, onViewObserver, onOpenObserve
   // An observer reports its own readings over MQTT, so it is never polled or requested.
   const observerId = node?.observerId ?? null;
   const isPollerNode = !!observerId && node?.isPoller === true && features.polling;
-  const pollerQuery = useNodePoller(nodeId, isPollerNode);
+  // Older servers mark a foreign poller isPoller false; it is still reached from "Also reported by" on the Poller view.
+  const askPoller = isPollerNode || (!!observerId && features.polling && requestedView === "poller");
+  const pollerQuery = useNodePoller(nodeId, askPoller);
+  const pollerData = pollerQuery.data;
+  const foreignPoller = !!observerId && !!pollerData && (pollerData.claim?.foreign === true || (pollerData.foreignReadings24h ?? 0) > 0);
   // Offered once the read has answered. A requested Poller view holds through a pending or failed
   // read, so a deep link does not flash the Node view; only a 404 (no such route) lets it go.
   const pollerKnown = pollerQuery.state === "ready" || pollerQuery.state === "noClaim";
-  const pollerOffered = isPollerNode && (pollerKnown || (requestedView === "poller" && pollerQuery.state !== "unsupported"));
+  const pollerOffered = (isPollerNode && pollerKnown) || foreignPoller
+    || (askPoller && requestedView === "poller" && (isPollerNode ? pollerQuery.state !== "unsupported" : pollerQuery.state === "loading" || pollerQuery.state === "failed"));
   const shownView: NodeView = requestedView === "poller" ? (pollerOffered ? "poller" : "node") : observerId ? requestedView : "node";
   const showTelemetry = features.polling && !!node && isPolledNodeType(node.nodeTypeName) && !observerId;
   const canRequest = useRequestsAvailable();
@@ -169,8 +174,8 @@ export function NodeDetailPanel({ nodeId, onClose, onViewObserver, onOpenObserve
   const chipCount = !node ? 0 : 1 + [node.isPoller, node.isObserver || node.isPoller, node.possiblyForeign === true, node.meshmapper?.carpeater].filter(Boolean).length;
   const chips = node && <>
     <TypeChip typeName={node.nodeTypeName} />
-    {node.isPoller && <RoleChip role="poller" />}
     {(node.isObserver || node.isPoller) && <RoleChip role="observer" />}
+    {node.isPoller && <RoleChip role="poller" foreign={node.isForeignPoller === true} />}
     <ForeignNodeBadge possiblyForeign={node.possiblyForeign} />
     {node.meshmapper?.carpeater && (
       <Tooltip label={t("nodeDetail.carpeaterHint")} focusable>

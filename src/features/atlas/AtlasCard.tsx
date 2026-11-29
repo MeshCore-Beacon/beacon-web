@@ -33,6 +33,8 @@ import { NODE_METRICS, OBSERVER_METRICS, percent, perHour, readingPoints, shortU
 import { useAtlasObserver } from "./useAtlasObserver";
 import type { CardHandleProps } from "./useCardDrag";
 import { ViewTabs } from "./ViewTabs";
+import { TelemetrySourceTag } from "../nodes/ForeignObserver";
+import { PollerClaimTags } from "../nodes/NodePollerSection";
 
 export type { AtlasView };
 
@@ -262,8 +264,8 @@ export function AtlasCard({
   const tags: ReactNode[] = [];
   if (node) {
     tags.push(<TypeChip key="type" typeName={node.nodeTypeName} />);
-    if (node.isPoller) tags.push(<RoleChip key="poller" role="poller" />);
     if (node.isObserver || node.isPoller || node.observerId) tags.push(<RoleChip key="observer" role="observer" />);
+    if (node.isPoller) tags.push(<RoleChip key="poller" role="poller" foreign={node.isForeignPoller === true} />);
   }
   if (pin.kind === "observer" && observer?.observerType) tags.push(<Badge key="type" variant="default">{observer.observerType}</Badge>);
 
@@ -649,6 +651,7 @@ export function AtlasCard({
       )}
       {view === "telemetry" && node && (
         <div ref={body} className="flex flex-1 flex-col gap-3">
+          {(tel.foreign === "all" || tel.foreign === "some") && <div data-telemetry-source className="flex"><TelemetrySourceTag foreign={tel.foreign} /></div>}
           <div className="grid flex-1 grid-cols-2 gap-3">{telemetryTiles.map((id, slot) => <Fragment key={id}>{telemetryTile(id, slot)}</Fragment>)}</div>
           {footer(
             tab.polling
@@ -682,6 +685,7 @@ export function AtlasCard({
       {view === "poller" && node && pollerTab.failed && retry(pollerTab.refetch)}
       {view === "poller" && node && !pollerTab.failed && (
         <div ref={body} className="flex flex-1 flex-col gap-3">
+          {poller && <PollerClaimTags data={poller} className="justify-end" />}
           <PollerTiles poller={poller} />
           {footer(
             poller?.claim && lead(poller.claim.live, poller.claim.live ? t("atlas.poller.polling", { count: poller.targets.filter((target) => target.role === "poller").length }) : t("atlas.poller.idle"), null, "bg-[#ffb454]"),

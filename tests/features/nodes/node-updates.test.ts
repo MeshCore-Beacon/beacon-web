@@ -139,6 +139,12 @@ describe("upsertNodePages", () => {
     pageParams: lists.map((_, i) => i),
   });
 
+  it("leaves isForeignPoller unset on a node built from an event", () => {
+    const out = upsertNodePages(pages([node({ id: "a" })]), update({ nodeId: "new1", isPoller: true }))!;
+    expect(out.pages[0]!.items[1]!.isPoller).toBe(true);
+    expect(out.pages[0]!.items[1]!.isForeignPoller).toBeUndefined();
+  });
+
   it("patches a known node in place", () => {
     const old = pages([node({ id: "a", name: "Old" })]);
     const out = upsertNodePages(old, update({ nodeId: "a", name: "Renamed" }))!;
@@ -180,6 +186,12 @@ describe("isPoller patching", () => {
     expect(on[0]!.isPoller).toBe(true);
     const off = patchNodeSummary(on, update({ nodeId: "a", name: "Node 1", lat: 45, lng: -75, isPoller: false }))!;
     expect(off[0]!.isPoller).toBe(false);
+  });
+
+  it("keeps isForeignPoller across a live update, which never carries it", () => {
+    const list = [node({ id: "a", name: "Node 1", isPoller: true, isForeignPoller: true })];
+    const out = patchNodeSummary(list, update({ nodeId: "a", name: "Renamed", lat: 45, lng: -75, isPoller: true }))!;
+    expect(out[0]).toMatchObject({ name: "Renamed", isPoller: true, isForeignPoller: true });
   });
 
   it("keeps the flag and list identity when the event omits it", () => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../../hooks/useSession";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,7 +8,9 @@ import { FormButton } from "../../components/form/FormButton";
 import { FormStatus } from "../../components/form/FormStatus";
 import { PasswordField } from "../../components/form/PasswordField";
 import { useSessionEnded } from "../account/sections/useSessionEnded";
-import { requestErrorText } from "../account/errors";
+import { errorCode, requestErrorText } from "../account/errors";
+import { ForeignPollerConfirm } from "../account/ForeignPollerConfirm";
+import type { NodePolling } from "./types";
 import { useView } from "../account/useView";
 import { requestLine } from "../account/requestStatus";
 import { StatusDot } from "../account/StatusDot";
@@ -37,10 +39,24 @@ function RequestForm({ node }: { node: { id: string; publicKey: string } }) {
   const ended = useSessionEnded();
   const list = useTelemetryRequests();
   const [password, setPassword] = useState("");
-  const create = useSecretSubmit((pw: string) => requests.create(node.id, pw || undefined), {
+  // The password waiting on the foreign-observer question; it lives no longer than the field would.
+  const held = useRef<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const ask = (pw: string) => { held.current = pw; setAsking(true); };
+  const create = useSecretSubmit(({ pw, ack }: { pw: string; ack: boolean }) => (ack ? requests.create(node.id, pw || undefined, true) : requests.create(node.id, pw || undefined)), {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TELEMETRY_REQUESTS_KEY }),
-    onError: ended,
+    onError: (err, { pw, ack }) => {
+      if (!ack && errorCode(err) === "foreign_poller") ask(pw);
+      ended(err);
+    },
   });
+  const answer = (go: boolean) => {
+    const pw = held.current ?? "";
+    held.current = null;
+    setAsking(false);
+    if (go) create.mutate({ pw, ack: true });
+    else create.reset();
+  };
 
   if (list.isError && !list.data) return <FormStatus kind="error">{requestErrorText(t, list.error)}</FormStatus>;
   if (!list.data) return null;
@@ -62,6 +78,8 @@ function RequestForm({ node }: { node: { id: string; publicKey: string } }) {
     );
   }
 
+  if (asking) return <ForeignPollerConfirm onCancel={() => answer(false)} onContinue={() => answer(true)} />;
+
   return (
     <form
       className="flex flex-col gap-2"
@@ -69,7 +87,10 @@ function RequestForm({ node }: { node: { id: string; publicKey: string } }) {
         e.preventDefault();
         const pw = password;
         setPassword("");
-        create.mutate(pw);
+        // The polling view already loaded by the panel can save the round trip; the server still answers 409 if it changed.
+        const polling = queryClient.getQueryData<NodePolling | null>(["node-polling", node.id]);
+        if ((polling?.foreign?.length ?? 0) > 0) ask(pw);
+        else create.mutate({ pw, ack: false });
       }}
     >
       <PasswordField
@@ -89,7 +110,7 @@ function RequestForm({ node }: { node: { id: string; publicKey: string } }) {
         </FormButton>
         <span className="font-mono text-[11px] text-text-muted">{t("nodeDetail.telemetry.usedShort", { used, limit })}</span>
       </div>
-      {create.isError && <FormStatus kind="error">{requestErrorText(t, create.error)}</FormStatus>}
+      {create.isError && errorCode(create.error) !== "foreign_poller" && <FormStatus kind="error">{requestErrorText(t, create.error)}</FormStatus>}
     </form>
   );
 }

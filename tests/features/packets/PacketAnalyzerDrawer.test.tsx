@@ -60,6 +60,21 @@ describe("packet reception evidence", () => {
     fireEvent.click(within(beta).getByRole("button", { name: "Map path" })); expect(onViewPath).toHaveBeenCalledWith("beta");
     expect(screen.getByTestId("search")).toHaveTextContent("observation=2"); expect(screen.getByTestId("search")).toHaveTextContent("q=keep");
   });
+  it("names the brokers the packet came through, and none on the observer cards", () => {
+    const d = { ...reports(), brokers: ["chicago_mqtt", "letsmesh", "meshmapper"] };
+    d.observations[0].sourceBroker = "letsmesh";
+    render(<MemoryRouter initialEntries={["/?observation=1"]}><PacketAnalyzerDrawer detail={d} selectedObservationId={1} onClose={() => {}} /></MemoryRouter>);
+    const section = screen.getByRole("region", { name: "Observations" });
+    expect(within(section).getByText("Via chicago_mqtt · letsmesh · meshmapper")).toBeInTheDocument();
+    expect(within(section).getAllByText(/letsmesh/)).toHaveLength(1);
+  });
+  it("shows no Via line for an empty or missing broker list", () => {
+    const { unmount } = render(<MemoryRouter><PacketAnalyzerDrawer detail={{ ...reports(), brokers: [] }} selectedObservationId={null} onClose={() => {}} /></MemoryRouter>);
+    expect(screen.queryByText(/^Via /)).not.toBeInTheDocument();
+    unmount();
+    render(<MemoryRouter><PacketAnalyzerDrawer detail={reports()} selectedObservationId={null} onClose={() => {}} /></MemoryRouter>);
+    expect(screen.queryByText(/^Via /)).not.toBeInTheDocument();
+  });
   it("collapses the observations list unless a report was picked", () => {
     render(<MemoryRouter><PacketAnalyzerDrawer detail={reports()} selectedObservationId={null} onClose={() => {}} /></MemoryRouter>);
     const section = screen.getByRole("region", { name: "Observations" });

@@ -41,9 +41,10 @@ interface ObserverTabProps {
   actions?: ReactNode;
   // the observer's node when it is a poller and polling is on
   pollerNodeId?: string | null;
+  foreignPoller?: boolean;
   onViewNode?: (nodeId: string) => void;
 }
-export function ObserverTab({ range, selectedObserverId, wsManager, comparison, actions, pollerNodeId, onViewNode }: ObserverTabProps) {
+export function ObserverTab({ range, selectedObserverId, wsManager, comparison, actions, pollerNodeId, foreignPoller = false, onViewNode }: ObserverTabProps) {
   const { t } = useTranslation();
   const colors = useChartColors();
   useLiveObserver(wsManager, selectedObserverId, range);
@@ -152,7 +153,7 @@ export function ObserverTab({ range, selectedObserverId, wsManager, comparison, 
         points={points}
         pending={heardLoading || (!heardData && activity.isError)}
         actions={actions}
-        badges={pollerNodeId ? <RoleChip role="poller" /> : undefined}
+        badges={pollerNodeId ? <RoleChip role="poller" foreign={foreignPoller} /> : undefined}
       />
       {pollerNodeId && <ObserverPoller key={pollerNodeId} nodeId={pollerNodeId} onViewNode={onViewNode} />}
       {comparison && <ObserverComparison observerA={observer.data} activityA={heardData} range={range} observerBId={comparison.id} until={comparison.until} onSelect={comparison.onSelect} onRefresh={() => {

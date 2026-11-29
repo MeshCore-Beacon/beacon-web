@@ -24,3 +24,8 @@ export function seatParts(seats: Record<SeatKind, number>, t: TFunction): { kind
   if (seats.closed > 0) parts.push({ kind: "closed", text: t("nodeDetail.pollerView.notOffered", { count: seats.closed }) });
   return parts;
 }
+
+// An observer that only sends readings has no claim but is still one this server does not manage.
+export function isForeignPoller(data: NodePoller): boolean {
+  return data.claim ? data.claim.foreign === true : (data.foreignReadings24h ?? 0) > 0;
+}

@@ -54,6 +54,11 @@ export function formatSnr(snr: number | null | undefined): string {
   return snr.toFixed(2);
 }
 
+export function formatRssi(rssi: number | null | undefined): string {
+  if (rssi == null || !Number.isFinite(rssi)) return "—";
+  return String(Math.round(rssi));
+}
+
 export function formatPropagation(ms: number | null | undefined): string {
   if (ms == null) return "—";
   return `${(ms / 1000).toFixed(3)}s`;

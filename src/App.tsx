@@ -377,10 +377,10 @@ function AppInner() {
     navigate({ search: "?" + next.toString() }, { state: { inspected: isMobile } });
   }, [navigate, searchParams, setPanels, isMobile]);
 
-  // An observer that is also a node opens the merged node panel on its Observer view, over whatever is open.
-  const viewObserver = useCallback((id: string, packet?: { hash: string; observationId?: number }) => {
+  // An observer that is also a node opens the merged node panel on its Observer view (or the one asked), over whatever is open.
+  const viewObserver = useCallback((id: string, packet?: { hash: string; observationId?: number }, view: NodeView = "observer") => {
     fetchObserverNode(queryClient, id).then(
-      (node) => { if (node) openPanel({ kind: "node", id: node.id, view: "observer" }); else openObserverDashboard(id, packet); },
+      (node) => { if (node) openPanel({ kind: "node", id: node.id, view }); else openObserverDashboard(id, packet); },
       () => openObserverDashboard(id, packet),
     );
   }, [queryClient, openPanel, openObserverDashboard]);
@@ -452,7 +452,7 @@ function AppInner() {
             <NodeDetailPanel
               nodeId={selectedNodeId}
               onClose={handleCloseNode}
-              onViewObserver={viewObserver}
+              onViewObserver={(id, view) => viewObserver(id, undefined, view)}
               onOpenObserverDashboard={openObserverDashboard}
               view={nodeView}
               onViewChange={setNodeView}

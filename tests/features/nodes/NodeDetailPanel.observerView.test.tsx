@@ -149,12 +149,52 @@ describe("NodeDetailPanel Poller view", () => {
 
   it("is not offered to an observer that is not a poller", async () => {
     pollingOn();
-    const { client } = mount({ view: "poller" });
+    const { client } = mount();
     await screen.findByText("Self Node");
     await infoSettled(client);
     expect(screen.queryByRole("button", { name: "Poller" })).not.toBeInTheDocument();
-    expect(screen.getByText("Details")).toBeInTheDocument();
     expect(getNodePoller).not.toHaveBeenCalled();
+  });
+
+  it("falls back to Node when a Poller view is asked of an observer the poller read does not call foreign", async () => {
+    pollingOn();
+    vi.mocked(getNodePoller).mockResolvedValue({ claim: null, readings24h: 0, targets: [] });
+    const { client } = mount({ view: "poller" });
+    await screen.findByText("Self Node");
+    await infoSettled(client);
+    await waitFor(() => expect(getNodePoller).toHaveBeenCalled());
+    expect(await screen.findByText("Details")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Poller" })).not.toBeInTheDocument();
+  });
+
+  it("opens the Poller view of a foreign observer, with its tags and no request seats", async () => {
+    pollingOn();
+    vi.mocked(getNodePoller).mockResolvedValue({
+      ...poller,
+      claim: { ...poller.claim!, acceptsRequests: false, signed: true, foreign: true, pollHost: "other.example.org", slots: { max: 8, used: 1, own: 1, requested: 0, free: 0 } },
+      targets: poller.targets.map((target) => ({ ...target, role: "unassigned" as const, rank: null })),
+      foreignReadings24h: 12,
+    });
+    mount({ view: "poller" });
+    expect(await screen.findByText("Far Repeater")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Poller", pressed: true })).toBeInTheDocument();
+    expect(screen.getByText("Signed")).toBeInTheDocument();
+    // The header chip names it foreign; the slots section does not say it again.
+    expect(document.querySelector("[data-claim-tags] [data-chip=foreign-observer]")).toBeNull();
+    expect(screen.getByText("follows other.example.org")).toBeInTheDocument();
+    expect(screen.queryByText("Not assigned")).not.toBeInTheDocument();
+    expect(screen.queryByText("Requests")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-seat]")).toBeNull();
+  });
+
+  it("shows the reading count of a foreign observer that sends readings without a claim", async () => {
+    pollingOn();
+    vi.mocked(getNodePoller).mockResolvedValue({ claim: null, readings24h: 5, foreignReadings24h: 5, targets: [] });
+    mount({ view: "poller" });
+    expect(await screen.findByText("It sends readings without a polling claim, so there are no repeaters to list.")).toBeInTheDocument();
+    expect(screen.getByText("Foreign")).toBeInTheDocument();
+    expect(screen.queryByText("Signed")).not.toBeInTheDocument();
+    expect(screen.queryByText("This radio has no polling claim.")).not.toBeInTheDocument();
   });
 
   it("is not offered while polling is off", async () => {

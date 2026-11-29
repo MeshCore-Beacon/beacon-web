@@ -105,8 +105,11 @@ describe("requests", () => {
     ["list", () => requests.list(), "GET", "/me/telemetry-requests"],
     ["create with a password", () => requests.create("n1", "guest"), "POST", "/me/telemetry-requests", { nodeId: "n1", password: "guest" }],
     ["create without one", () => requests.create("n1", ""), "POST", "/me/telemetry-requests", { nodeId: "n1" }],
+    ["create past a foreign observer", () => requests.create("n1", "guest", true), "POST", "/me/telemetry-requests", { nodeId: "n1", password: "guest", acknowledgeForeign: true }],
+    ["create without acknowledging", () => requests.create("n1", undefined, false), "POST", "/me/telemetry-requests", { nodeId: "n1" }],
     ["clear the password", () => requests.update("r/1", { password: null }), "PATCH", "/me/telemetry-requests/r%2F1", { password: null }],
     ["re-enable", () => requests.update("r1", { enabled: true }), "PATCH", "/me/telemetry-requests/r1", { enabled: true }],
+    ["re-enable past a foreign observer", () => requests.update("r1", { enabled: true, acknowledgeForeign: true }), "PATCH", "/me/telemetry-requests/r1", { enabled: true, acknowledgeForeign: true }],
     ["remove", () => requests.remove("r1"), "DELETE", "/me/telemetry-requests/r1"],
   ];
   it.each(cases)("%s", async (_n, call, method, path, body) => {

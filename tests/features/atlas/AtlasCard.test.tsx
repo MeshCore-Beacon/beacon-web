@@ -709,6 +709,18 @@ describe("AtlasCard", () => {
       expect(api.getNodeTelemetry).toHaveBeenCalledWith(pin.id, "24h", expect.any(AbortSignal));
     });
 
+    it("tags the readings when some or all came from a foreign observer, and not otherwise", async () => {
+      const { unmount } = mount({ view: "telemetry" });
+      await screen.findByText("4.23V");
+      expect(document.querySelector("[data-telemetry-source]")).toBeNull();
+      unmount();
+      client.clear();
+      vi.mocked(api.getNodeTelemetry).mockResolvedValue({ ...week, foreign: "all" } as never);
+      mount({ view: "telemetry" });
+      expect(await screen.findByText("Foreign source")).toBeInTheDocument();
+      expect(screen.getByText("4.23V")).toBeInTheDocument();
+    });
+
     it("draws two readings as dots, not a line", async () => {
       const { container } = mount({ view: "telemetry" });
       await screen.findByText("4.23V");
@@ -923,7 +935,17 @@ describe("AtlasCard", () => {
       vi.mocked(api.getNode).mockResolvedValue({ ...node, isPoller: true });
       const { container } = mount();
       await screen.findByRole("button", { name: "Renamed repeater" });
-      expect(chips(container.querySelector("[data-card-tags]"))).toEqual(["type", "poller", "observer"]);
+      expect(chips(container.querySelector("[data-card-tags]"))).toEqual(["type", "observer", "poller"]);
+    });
+
+    it("names a foreign poller on one dashed chip", async () => {
+      vi.mocked(api.getNode).mockResolvedValue({ ...node, isPoller: true, isForeignPoller: true });
+      const { container } = mount();
+      await screen.findByRole("button", { name: "Renamed repeater" });
+      const tags = container.querySelector("[data-card-tags]")!;
+      expect(chips(tags)).toEqual(["type", "observer", "poller"]);
+      expect(tags.querySelector("[data-chip=poller]")).toHaveTextContent("Foreign poller");
+      expect(tags.querySelector("[data-chip=poller]")).toHaveClass("border-dashed");
     });
 
     it("marks an offline observer pin with a warn dot", async () => {
@@ -1030,7 +1052,22 @@ describe("AtlasCard", () => {
       expect(screen.queryByRole("button", { name: /Change tile/ })).not.toBeInTheDocument();
     });
 
-    it("draws the free seats the server reports, not the ones left over, and never more than eight", async () => {
+    it("shows the Signed chip above the tiles, without repeating Foreign, and nothing for an unsigned claim", async () => {
+      const first = mount({ view: "poller" });
+      expect(await screen.findByText("3/8")).toBeInTheDocument();
+      expect(document.querySelector("[data-claim-tags]")).toBeNull();
+      first.unmount();
+      client.clear();
+      vi.mocked(api.getNodePoller).mockResolvedValue(poller({ signed: true, foreign: true, acceptsRequests: false }));
+      mount({ view: "poller" });
+      expect(await screen.findByText("Signed")).toBeInTheDocument();
+      const tags = document.querySelector("[data-claim-tags]")!;
+      expect(tags.querySelector("[data-chip=signed]")).toHaveTextContent("Signed");
+      expect(tags.querySelector("[data-chip=foreign-observer]")).toBeNull();
+      expect(screen.getByText("3/8")).toBeInTheDocument();
+    });
+
+    it("draws the free seats the server reports, not the ones left over, up to the radio's own limit", async () => {
       const meter = () => within(tile("Slots")).getByRole("img");
       const kinds = () => [...meter().children].map((seat) => seat.getAttribute("data-seat"));
       vi.mocked(api.getNodePoller).mockResolvedValue(poller({ slots: { max: 8, used: 2, own: 2, requested: 0, free: 0 } }));
@@ -1043,7 +1080,7 @@ describe("AtlasCard", () => {
       vi.mocked(api.getNodePoller).mockResolvedValue(poller({ slots: { max: 12, used: 9, own: 5, requested: 4, free: 3 } }));
       mount({ view: "poller" });
       expect(await screen.findByText("9/12")).toBeInTheDocument();
-      expect(kinds()).toEqual(["own", "own", "own", "own", "own", "requested", "requested", "requested"]);
+      expect(kinds()).toEqual([...Array(5).fill("own"), ...Array(4).fill("requested"), ...Array(3).fill("free")]);
     });
 
     it("keeps a pinned card on the tab when the load fails, with the error and a retry", async () => {

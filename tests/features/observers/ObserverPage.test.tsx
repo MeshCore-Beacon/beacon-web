@@ -24,7 +24,7 @@ vi.mock("../../../src/features/observers/useObserverDirectory", () => ({
 const pollerNode = vi.hoisted(() => ({ on: false }));
 vi.mock("../../../src/hooks/useScopes", () => ({ useScopes: () => [] }));
 vi.mock("../../../src/api/client", () => ({
-  getBrokers: () => Promise.resolve([]),
+  getBrokerSources: () => Promise.resolve([]),
   getServerInfo: vi.fn(() => Promise.resolve({ features: { polling: false } })),
   getObserver: vi.fn((id: string) => Promise.resolve({ id, publicKey: id === "observer-a" ? "AABB" : "ccdd" })),
   getNodesPage: vi.fn((_region: unknown, { pubkey }: { pubkey: string }) => Promise.resolve({
