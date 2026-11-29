@@ -79,8 +79,11 @@ export const me = {
 
 export const requests = {
   list: (signal?: AbortSignal) => authRequest<TelemetryRequestList>("GET", "/me/telemetry-requests", undefined, signal),
-  create: (nodeId: string, password?: string) =>
-    authRequest<TelemetryRequest>("POST", "/me/telemetry-requests", password ? { nodeId, password } : { nodeId }),
+  // acknowledgeForeign goes only when true: a server before 2.3.1 refuses a field it does not know.
+  create: (nodeId: string, password?: string, acknowledgeForeign = false) =>
+    authRequest<TelemetryRequest>("POST", "/me/telemetry-requests", {
+      nodeId, ...(password ? { password } : {}), ...(acknowledgeForeign ? { acknowledgeForeign: true } : {}),
+    }),
   update: (id: string, patch: TelemetryRequestPatch) =>
     authRequest<TelemetryRequest>("PATCH", `/me/telemetry-requests/${encodeURIComponent(id)}`, patch),
   remove: (id: string) => authRequest<void>("DELETE", `/me/telemetry-requests/${encodeURIComponent(id)}`),

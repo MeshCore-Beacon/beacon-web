@@ -51,7 +51,8 @@ export interface TelemetryRequestList {
 }
 
 // password: omitted or null clears it on PATCH; enabled:true re-enables a paused request.
-export type TelemetryRequestPatch = { password?: string | null; enabled?: true };
+// acknowledgeForeign answers a 409 foreign_poller on enabled: true; send it only then.
+export type TelemetryRequestPatch = { password?: string | null; enabled?: true; acknowledgeForeign?: true };
 
 export type AlertKind =
   | "gone_quiet" | "back_online" | "battery_low" | "battery_falling" | "rebooted"
