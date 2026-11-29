@@ -276,6 +276,7 @@ export function searchCrossIATARoutes(
 export function getTraces(
   iatas: string[] | undefined,
   params?: { scope?: string; type?: TraceType; since?: number; until?: number; cursor?: number; limit?: number },
+  signal?: AbortSignal,
 ): Promise<TraceTagSummary[]> {
   if (noIatas(iatas)) return Promise.resolve([]);
   return request("/traces", {
@@ -286,11 +287,11 @@ export function getTraces(
     until: params?.until,
     cursor: params?.cursor,
     limit: params?.limit,
-  });
+  }, signal);
 }
 
-export function getTraceDetail(tag: string): Promise<TraceDetail> {
-  return request(`/traces/${tag}`);
+export function getTraceDetail(tag: string, signal?: AbortSignal): Promise<TraceDetail> {
+  return request(`/traces/${tag}`, undefined, signal);
 }
 
 export async function getObserver(observerId: string, signal?: AbortSignal): Promise<Observer> {

@@ -87,7 +87,7 @@ export function TraceDetailPanel({ tag, onClose, onAnalyze, onViewNode }: TraceD
   const { t } = useTranslation();
   const { data: detail, isLoading } = useQuery({
     queryKey: ["trace", tag],
-    queryFn: () => getTraceDetail(tag),
+    queryFn: ({ signal }) => getTraceDetail(tag, signal),
     staleTime: 30_000,
   });
 
