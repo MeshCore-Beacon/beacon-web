@@ -10,12 +10,14 @@ import type { NodePollingForeign, TelemetryForeign } from "./types";
 const TAG = "inline-flex shrink-0 items-center rounded-sm border px-1.5 py-px font-mono text-[10px] font-semibold tracking-wider uppercase";
 const OUTSIDE = `${TAG} border-dashed border-text-muted/60 text-text-normal`;
 
-// info overrides the foreign note, for a local-mode observer.
-function OutsideTag({ label, info, chip = "foreign-observer" }: { label: string; info?: string; chip?: "foreign-observer" | "local-observer" }) {
+// info overrides the foreign note, for a local-mode observer. bare leaves the note to a tip the row already has.
+function OutsideTag({ label, info, chip = "foreign-observer", bare = false }: { label: string; info?: string; chip?: "foreign-observer" | "local-observer"; bare?: boolean }) {
   const { t } = useTranslation();
+  const tag = <span data-chip={chip} className={OUTSIDE}>{label}</span>;
+  if (bare) return tag;
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
-      <span data-chip={chip} className={OUTSIDE}>{label}</span>
+      {tag}
       <InfoTip text={info ?? t("nodeDetail.foreignObserver.info")} />
     </span>
   );
@@ -33,12 +35,15 @@ export function LocalObserverTag({ source = false }: { source?: boolean }) {
 }
 
 // One tag for a telemetry panel, from the server's count of foreign readings behind it.
-export function TelemetrySourceTag({ foreign, local = false }: { foreign: TelemetryForeign | undefined; local?: boolean }) {
+export function TelemetrySourceTag({ foreign, local = false, bare = false }: { foreign: TelemetryForeign | undefined; local?: boolean; bare?: boolean }) {
   const { t } = useTranslation();
   if (foreign !== "all" && foreign !== "some") return null;
-  if (local) return <OutsideTag chip="local-observer" label={t(foreign === "all" ? "nodeDetail.foreignObserver.localSourceAll" : "nodeDetail.foreignObserver.localSourceSome")} info={t("nodeDetail.foreignObserver.localSourceInfo")} />;
-  return <OutsideTag label={t(foreign === "all" ? "nodeDetail.foreignObserver.sourceAll" : "nodeDetail.foreignObserver.sourceSome")} />;
+  if (local) return <OutsideTag bare={bare} chip="local-observer" label={t(foreign === "all" ? "nodeDetail.foreignObserver.localSourceAll" : "nodeDetail.foreignObserver.localSourceSome")} info={t("nodeDetail.foreignObserver.localSourceInfo")} />;
+  return <OutsideTag bare={bare} label={t(foreign === "all" ? "nodeDetail.foreignObserver.sourceAll" : "nodeDetail.foreignObserver.sourceSome")} />;
 }
+
+// What a bare source tag's row says about it in its own tip.
+export const telemetrySourceInfo = (local: boolean): string => (local ? "nodeDetail.foreignObserver.localSourceInfo" : "nodeDetail.foreignObserver.info");
 
 export function AlsoCheckedTag() {
   const { t } = useTranslation();

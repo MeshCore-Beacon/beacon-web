@@ -717,8 +717,31 @@ describe("AtlasCard", () => {
       client.clear();
       vi.mocked(api.getNodeTelemetry).mockResolvedValue({ ...week, foreign: "all" } as never);
       mount({ view: "telemetry" });
-      expect(await screen.findByText("Foreign source")).toBeInTheDocument();
+      const tag = await screen.findByText("Foreign source");
       expect(screen.getByText("4.23V")).toBeInTheDocument();
+      // It sits in the bottom row with the polling line, under the tiles, and that row has one info tip.
+      const row = tag.closest("[data-card-footer]") as HTMLElement;
+      expect(row).not.toBeNull();
+      expect(within(row).getAllByRole("button")).toHaveLength(1);
+      expect(within(row).getByRole("button")).toHaveTextContent(/observer this site doesn't manage/);
+      // Nobody here polls it, and the tag says who does: the row does not also call it not polled.
+      expect(within(row).queryByText("Not polled")).toBeNull();
+      expect(within(row).getByRole("button")).not.toHaveTextContent(/Not being polled/);
+    });
+
+    it("lets the source tag stand in for Not polled when nobody here polls the repeater", async () => {
+      vi.mocked(api.getNodePolling).mockResolvedValue(polling({ poller: null }));
+      const { unmount } = mount({ view: "telemetry" });
+      await screen.findByText("4.23V");
+      expect(screen.getByText("Not polled")).toBeInTheDocument();
+      unmount();
+      client.clear();
+      vi.mocked(api.getNodeTelemetry).mockResolvedValue({ ...week, foreign: "all" } as never);
+      mount({ view: "telemetry" });
+      const row = (await screen.findByText("Foreign source")).closest("[data-card-footer]") as HTMLElement;
+      expect(within(row).queryByText("Not polled")).toBeNull();
+      expect(within(row).getByRole("button")).not.toHaveTextContent(/Not being polled/);
+      expect(within(row).getByRole("button")).toHaveTextContent(/observer this site doesn't manage/);
     });
 
     it("draws two readings as dots, not a line", async () => {
