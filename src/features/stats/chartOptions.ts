@@ -4,7 +4,7 @@ import { formatCount } from "../../lib/formatters";
 import { airtimePctSeries, busyPct } from "./transforms";
 import type { ActivityPoint, TelemetryPoint } from "./types";
 
-const MONO = "JetBrains Mono, monospace";
+export const MONO = "JetBrains Mono, monospace";
 
 export function timeAxis(c: ChartColors) {
   return {

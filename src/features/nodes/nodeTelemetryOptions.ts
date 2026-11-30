@@ -1,9 +1,10 @@
 import type { EChartsOption } from "../stats/echarts-setup";
 import type { ChartColors } from "../stats/chartTheme";
-import { airtimeOption, metricLineOption, mvToVolts } from "../stats/chartOptions";
+import { MONO, airtimeOption, metricLineOption, mvToVolts } from "../stats/chartOptions";
 import { intervalToMs } from "../stats/transforms";
 import { airtimePct } from "./telemetry";
 import { toDisplayTemp, type TemperatureUnit } from "../../lib/units";
+import { sensorChannels, sensorValue, type SensorValue } from "./sensors";
 import type { NodeTelemetry, NodeTelemetryPoint } from "./types";
 
 // The server skips empty buckets. Put an empty point in each one so the line breaks there
@@ -19,17 +20,23 @@ export function fillGaps(points: NodeTelemetryPoint[], intervalMs: number | null
   return out;
 }
 
+// The sensor charts, in the order they are shown. Sensor temperatures join the temperature chart instead.
+export const SENSOR_CHARTS = ["humidity", "pressure", "gas", "airQuality", "sensorVoltage", "current", "power", "distance", "moisture", "light"] as const satisfies readonly SensorValue[];
+export type SensorChart = (typeof SENSOR_CHARTS)[number];
+
 export interface NodeCharts {
   battery?: EChartsOption;
   temperature?: EChartsOption;
   noise?: EChartsOption;
   airtime?: EChartsOption;
+  sensors?: Partial<Record<SensorChart, EChartsOption>>;
 }
 
 export interface NodeChartLabels {
   battery: string;
   temperature: string;
   noise: string;
+  channel: (n: number) => string; // names a sensor channel's line
 }
 
 const has = (points: NodeTelemetryPoint[], pick: (p: NodeTelemetryPoint) => number | undefined) =>
@@ -51,9 +58,35 @@ export function buildNodeCharts(data: NodeTelemetry, c: ChartColors, labels: Nod
   const points = fillGaps(data.points, bucketMs);
   const line = (name: string, color: string, accessor: (p: NodeTelemetryPoint) => number | null) =>
     withMarkers(metricLineOption(points, c, { name, color, accessor, connectNulls: false }));
+  type Line = { name: string; color: string; accessor: (p: NodeTelemetryPoint) => number | null };
+  // One chart with a line per entry, and a legend once there is more than one to tell apart.
+  const lines = (all: Line[]): EChartsOption => {
+    const option = metricLineOption(points, c, { ...all[0]!, connectNulls: false });
+    const series = option.series as unknown[];
+    for (const extra of all.slice(1)) series.push(...(metricLineOption(points, c, { ...extra, connectNulls: false }).series as unknown[]));
+    if (all.length > 1) {
+      option.legend = { right: 6, top: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: c.textNormal, fontFamily: MONO, fontSize: 10 } };
+      option.grid = { left: 50, right: 14, top: 24, bottom: 22 };
+    }
+    return withMarkers(option);
+  };
+  const channelLines = (value: SensorValue, from: number, convert: (v: number) => number = (v) => v): Line[] =>
+    sensorChannels(data.points, value).map((channel, i) => ({
+      name: labels.channel(channel),
+      color: c.series[(from + i) % c.series.length]!,
+      accessor: (p) => { const v = sensorValue(p, channel, value); return v == null ? null : convert(v); },
+    }));
   const out: NodeCharts = {};
   if (has(data.points, (p) => p.batteryMv)) out.battery = line(labels.battery, c.primary, (p) => mvToVolts(p.batteryMv));
-  if (has(data.points, (p) => p.temperatureC)) out.temperature = line(labels.temperature, c.green, (p) => (p.temperatureC == null ? null : toDisplayTemp(p.temperatureC, tempUnit)));
+  const temperatures: Line[] = has(data.points, (p) => p.temperatureC)
+    ? [{ name: labels.temperature, color: c.green, accessor: (p) => (p.temperatureC == null ? null : toDisplayTemp(p.temperatureC, tempUnit)) }]
+    : [];
+  temperatures.push(...channelLines("temperature", 0, (v) => toDisplayTemp(v, tempUnit)));
+  if (temperatures.length > 0) out.temperature = lines(temperatures);
+  for (const id of SENSOR_CHARTS) {
+    const sensorLines = channelLines(id, 0);
+    if (sensorLines.length > 0) (out.sensors ??= {})[id] = lines(sensorLines);
+  }
   if (has(data.points, (p) => p.noiseFloorDb)) out.noise = line(labels.noise, c.warn, (p) => p.noiseFloorDb ?? null);
   if (bucketMs != null && (has(data.points, (p) => p.airtimeTxSecs) || has(data.points, (p) => p.airtimeRxSecs))) {
     out.airtime = airtimeOption([], c, bucketMs, false);

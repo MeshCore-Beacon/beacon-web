@@ -7,7 +7,7 @@ import { Timestamp } from "../../components/Timestamp";
 import { ChartCard } from "../stats/cards";
 import { useChartColors } from "../stats/chartTheme";
 import { Segmented } from "../stats/Segmented";
-import { buildNodeCharts } from "./nodeTelemetryOptions";
+import { SENSOR_CHARTS, buildNodeCharts } from "./nodeTelemetryOptions";
 import { hasNodeTelemetry } from "./telemetry";
 import { useNodePolling, useNodeTelemetry, type NodeTelemetryRange } from "./useNodeTelemetry";
 import type { Node, NodeTelemetry } from "./types";
@@ -45,11 +45,16 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
           battery: t("nodeDetail.telemetry.battery"),
           temperature: t("nodeDetail.telemetry.temperature", { unit: tempSymbol(tempUnit) }),
           noise: t("nodeDetail.telemetry.noise"),
+          channel: (n) => t("nodeDetail.telemetry.channel", { n }),
         }, tempUnit)
       : {}),
     [source, colors, t, tempUnit],
   );
-  const drawn = Object.values(charts).some(Boolean);
+  const sensorCards = SENSOR_CHARTS.flatMap((id) => {
+    const option = charts.sensors?.[id];
+    return option ? [{ id, title: t(`nodeDetail.telemetry.sensors.${id}`), option }] : [];
+  });
+  const drawn = sensorCards.length > 0 || [charts.battery, charts.temperature, charts.noise, charts.airtime].some(Boolean);
   if (hasData && drawn && data !== shown) setShown(data!);
   const seenData = shown !== null;
 
@@ -89,7 +94,7 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
 
   const standbys = polling.data?.standbys.length ?? 0;
   const latest = polling.data?.latestReadingAt;
-  const cards: [string, keyof typeof charts, string][] = [
+  const cards: [string, "battery" | "temperature" | "noise" | "airtime", string][] = [
     ["battery", "battery", t("nodeDetail.telemetry.battery")],
     ["temperature", "temperature", t("nodeDetail.telemetry.temperature", { unit: tempSymbol(tempUnit) })],
     ["noise", "noise", t("nodeDetail.telemetry.noise")],
@@ -113,6 +118,7 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
             const option = charts[key];
             return option ? <ChartCard key={id} title={title} height={CHART_HEIGHT} option={option} /> : null;
           })}
+          {sensorCards.map(({ id, title, option }) => <ChartCard key={id} title={title} height={CHART_HEIGHT} option={option} />)}
         </div>
       ) : (
         <div className="mt-2 font-mono text-[13px] text-text-dim">

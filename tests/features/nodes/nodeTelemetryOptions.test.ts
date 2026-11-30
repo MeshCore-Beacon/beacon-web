@@ -9,7 +9,7 @@ const colors: ChartColors = {
   textBright: "#fff", textNormal: "#ccc", textMuted: "#999", textDim: "#666", bgBase: "#000", bgSurface: "#111",
   bgRaised: "#222", border: "#333", borderSubtle: "#2a2a2a", series: ["#s0", "#s1", "#s2"],
 };
-const labels = { battery: "Battery (V)", temperature: "Temperature (°C)", noise: "Noise floor (dBm)" };
+const labels = { battery: "Battery (V)", temperature: "Temperature (°C)", noise: "Noise floor (dBm)", channel: (n: number) => `Channel ${n}` };
 const H = 3_600_000;
 const tele = (points: NodeTelemetry["points"], interval = "1h"): NodeTelemetry => ({ range: "24h", interval, polled: true, untrustedReadings: 0, points });
 
@@ -119,3 +119,56 @@ describe("buildNodeCharts", () => {
     expect(air(full.points, "RX").symbol).not.toBe("none");
   });
 });
+
+describe("buildNodeCharts sensors", () => {
+  const bme = { channel: 2, temperatureC: 21.4, humidityPct: 45.5, pressureHpa: 1013.2, iaq: 50, iaqAccuracy: 3 };
+  const ina = (channel: number, voltageV: number) => ({ channel, voltageV, currentA: 0.122, powerW: 1.061 });
+  const names = (option: any) => option.series.map((s: any) => s.name);
+  const values = (option: any, i = 0) => option.series[i].data.map((d: any) => d[1]);
+
+  it("builds no sensor chart for readings without sensors", () => {
+    const charts = buildNodeCharts(tele([{ t: 0, readings: 1, batteryMv: 4000 }]), colors, labels, "c");
+    expect(charts.sensors).toBeUndefined();
+  });
+
+  it("builds one chart per value a channel carries, named by channel, and only those", () => {
+    const charts = buildNodeCharts(tele([{ t: 0, readings: 1, sensors: [bme, ina(3, 8.7)] }]), colors, labels, "c");
+    expect(Object.keys(charts.sensors!)).toEqual(["humidity", "pressure", "airQuality", "sensorVoltage", "current", "power"]);
+    expect(names(charts.sensors!.humidity)).toEqual(["Channel 2"]);
+    expect(values(charts.sensors!.humidity)).toEqual([45.5]);
+    expect(values(charts.sensors!.power)).toEqual([1.061]);
+    expect((charts.sensors!.humidity as any).legend).toBeUndefined();
+  });
+
+  it("draws one line per channel with a legend when two channels carry the same value", () => {
+    const charts = buildNodeCharts(tele([{ t: 0, readings: 1, sensors: [ina(4, 12.1), ina(3, 8.7)] }, { t: H, readings: 1, sensors: [ina(3, 8.6)] }]), colors, labels, "c");
+    const v = charts.sensors!.sensorVoltage as any;
+    expect(names(v)).toEqual(["Channel 3", "Channel 4"]);
+    expect(values(v, 0)).toEqual([8.7, 8.6]);
+    expect(values(v, 1)).toEqual([12.1, null]);
+    expect(v.legend).toBeDefined();
+    expect(v.series[0].itemStyle.color).not.toBe(v.series[1].itemStyle.color);
+    expect(v.series.every((s: any) => s.symbol === "circle" && s.connectNulls === false)).toBe(true);
+  });
+
+  it("shows gas resistance in kΩ", () => {
+    const charts = buildNodeCharts(tele([{ t: 0, readings: 1, sensors: [{ channel: 2, gasOhms: 50_000 }] }]), colors, labels, "c");
+    expect(values(charts.sensors!.gas)).toEqual([50]);
+    expect(charts.sensors!.airQuality).toBeUndefined();
+  });
+
+  it("adds sensor temperatures to the temperature chart, in the instance unit", () => {
+    const both = buildNodeCharts(tele([{ t: 0, readings: 1, temperatureC: 10, sensors: [bme] }]), colors, labels, "f");
+    expect(names(both.temperature)).toEqual(["Temperature (°C)", "Channel 2"]);
+    expect(values(both.temperature, 0)).toEqual([50]);
+    expect(values(both.temperature, 1)[0]).toBeCloseTo(70.52, 2);
+    const only = buildNodeCharts(tele([{ t: 0, readings: 1, sensors: [bme] }]), colors, labels, "c");
+    expect(names(only.temperature)).toEqual(["Channel 2"]);
+  });
+
+  it("never draws anything about a position", () => {
+    const charts = buildNodeCharts(tele([{ t: 0, readings: 1, sensors: [{ ...bme, lat: 45.1, lon: -74.2, altitude: 120 } as any] }]), colors, labels, "c");
+    expect(Object.keys(charts.sensors!)).toEqual(["humidity", "pressure", "airQuality"]);
+  });
+});
+

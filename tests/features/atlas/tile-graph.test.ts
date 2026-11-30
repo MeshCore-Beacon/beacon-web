@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- poking into loose ECharts option shapes */
 import { describe, expect, it } from "vitest";
 import { summarizeActivity } from "../../../src/features/atlas/atlas";
-import { NODE_METRICS, OBSERVER_METRICS, readingPoints, slotPoints, telemetryMetrics, tileGraphOption } from "../../../src/features/atlas/tile-graph";
+import { AIR_QUALITY, NODE_METRICS, OBSERVER_METRICS, readingPoints, slotPoints, telemetryMetrics, tileGraphOption } from "../../../src/features/atlas/tile-graph";
 import type { ChartColors } from "../../../src/features/stats/chartTheme";
 import type { NodeActivity } from "../../../src/features/nodes/types";
 
@@ -91,6 +91,10 @@ describe("tileGraphOption", () => {
     expect(format({ ...telemetryMetrics("c").signal, ...base }, 9)).toBe("9.0 dB");
     expect(format({ ...telemetryMetrics("c").temperature, ...base }, 20)).toBe("20.0 °C");
     expect(format({ ...telemetryMetrics("f").temperature, ...base }, 20)).toBe("68.0 °F");
+    const m = telemetryMetrics("c");
+    expect([m.humidity.format(45.5), m.pressure.format(1013.2), m.gas.format(50), m.power.format(1.061), m.current.format(0.122), m.sensorVoltage.format(8.7)])
+      .toEqual(["45.5%", "1013.2 hPa", "50.0 kΩ", "1.061 W", "0.122 A", "8.70 V"]);
+    expect(AIR_QUALITY.format(50.4)).toBe("IAQ 50");
   });
 
   it("starts counts at zero and labels the axis in the tile's words where a number would not read", () => {

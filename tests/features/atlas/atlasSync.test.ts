@@ -81,6 +81,10 @@ describe("toPut", () => {
 
   it("sends 7d only to a server that has it, and 3d otherwise", () => {
     expect(toPut(local([node(1)], "7d"), {}, 1, false, true).range).toBe("7d");
+    // Sensor tiles go out only to a server that knows them; the other tiles are not held back.
+    const sensorPin = local([node(1, { telemetryTiles: ["humidity", "battery", "noise", "uptime"] }), node(2, { telemetryTiles: ["noise", "battery", "uptime", "airtime"] })]);
+    expect(toPut(sensorPin, {}, 1, true, true, true, true).pins.map((p) => (p as { telemetryTiles?: string[] }).telemetryTiles)).toEqual([["humidity", "battery", "noise", "uptime"], ["noise", "battery", "uptime", "airtime"]]);
+    expect(toPut(sensorPin, {}, 1, true, true, true, false).pins.map((p) => (p as { telemetryTiles?: string[] }).telemetryTiles)).toEqual([undefined, ["noise", "battery", "uptime", "airtime"]]);
     expect(toPut(local([node(1)], "7d"), {}, 1, false, false).range).toBe("3d");
     expect(toPut(local([node(1)], "7d"), {}, 1).range).toBe("3d");
   });

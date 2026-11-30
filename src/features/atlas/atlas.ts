@@ -17,8 +17,12 @@ export type ObserverTile = (typeof OBSERVER_TILES)[number];
 export const DEFAULT_TILES: readonly ObserverTile[] = ["airtime", "battery", "types", "noise"];
 // The metrics a Telemetry tab tile can show, from a repeater's polled readings. A pin stores its four
 // only when they differ from the default.
-export const TELEMETRY_TILES = ["battery", "noise", "uptime", "airtime", "temperature", "packets", "signal", "errors"] as const;
+// The tiles read from a repeater's sensor channels. They need a server with features.sensors.
+export const SENSOR_TILES = ["humidity", "pressure", "gas", "power", "current", "sensorVoltage"] as const;
+export type SensorTile = (typeof SENSOR_TILES)[number];
+export const TELEMETRY_TILES = ["battery", "noise", "uptime", "airtime", "temperature", "packets", "signal", "errors", ...SENSOR_TILES] as const;
 export type TelemetryTile = (typeof TELEMETRY_TILES)[number];
+export const isSensorTile = (id: string): id is SensorTile => (SENSOR_TILES as readonly string[]).includes(id);
 export const DEFAULT_TELEMETRY_TILES: readonly TelemetryTile[] = ["battery", "noise", "uptime", "airtime"];
 export type AtlasView = "analytics" | "heard" | "observer" | "telemetry" | "poller";
 // `view` is the tab the card opens on, stored only when it is not Analytics.

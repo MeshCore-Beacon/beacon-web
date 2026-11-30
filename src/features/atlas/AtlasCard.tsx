@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { isNotFound } from "../../api/client";
@@ -21,7 +21,7 @@ import { usePacketDetail } from "../packets/usePacketDetail";
 import { Card, StatCard } from "../stats/cards";
 import { useChartColors } from "../stats/chartTheme";
 import { average } from "../stats/signal";
-import { DEFAULT_TELEMETRY_TILES, DEFAULT_TILES, OBSERVER_TILES, TELEMETRY_TILES, resolveObserverNode, type AtlasPin, type AtlasSample, type AtlasRange, type AtlasView, type ObserverTile, type TelemetryTile } from "./atlas";
+import { DEFAULT_TELEMETRY_TILES, DEFAULT_TILES, OBSERVER_TILES, TELEMETRY_TILES, isSensorTile, resolveObserverNode, type AtlasPin, type AtlasSample, type AtlasRange, type AtlasView, type ObserverTile, type TelemetryTile } from "./atlas";
 import { AtlasAlertBell } from "./AtlasAlerts";
 import { TilePicker } from "./TilePicker";
 import { PollerTiles } from "./PollerTiles";
@@ -29,7 +29,7 @@ import { ATLAS_REFRESH_MS, useAtlasNode, useAtlasReadings, useAtlasTelemetry, us
 import { DOT_LIMIT, sparkValues } from "./telemetry-sample";
 import type { ObserverSample, PayloadShare } from "./observer-sample";
 import { TileGraph } from "./TileGraph";
-import { NODE_METRICS, OBSERVER_METRICS, percent, perHour, readingPoints, shortUptime, slotPoints, telemetryMetrics, type NodeTile } from "./tile-graph";
+import { AIR_QUALITY, NODE_METRICS, OBSERVER_METRICS, percent, perHour, readingPoints, shortUptime, slotPoints, telemetryMetrics, type NodeTile } from "./tile-graph";
 import { useAtlasObserver } from "./useAtlasObserver";
 import type { CardHandleProps } from "./useCardDrag";
 import { ViewTabs } from "./ViewTabs";
@@ -86,6 +86,12 @@ const TELEMETRY_LABEL: Record<TelemetryTile, string> = {
   packets: "atlas.telemetry.packets",
   signal: "atlas.telemetry.signal",
   errors: "atlas.telemetry.errors",
+  humidity: "atlas.telemetry.humidity",
+  pressure: "atlas.telemetry.pressure",
+  gas: "atlas.telemetry.gas",
+  power: "atlas.telemetry.power",
+  current: "atlas.telemetry.current",
+  sensorVoltage: "atlas.telemetry.sensorVoltage",
 };
 // Accents belong to the slot, so a card keeps its colours whatever its tiles show.
 const SLOT_ACCENT = [0, 3, 2, 1];
@@ -410,24 +416,29 @@ export function AtlasCard({
   const [graph, setGraph] = useState<GraphTile | null>(null);
   const sparkButton = (label: string, tile: GraphTile) => ({ onSparkClick: () => setGraph(tile), sparkLabel: t("atlas.graph.open", { name: label }) });
   const observerSample = obs.sample;
+  const gasIsIndex = telSample.gasIsIndex;
+  const telemetryLabel = useCallback((id: TelemetryTile) => (id === "gas" && gasIsIndex ? "atlas.telemetry.airQuality" : TELEMETRY_LABEL[id]), [gasIsIndex]);
+  const telemetrySpec = useCallback((id: TelemetryTile) => (id === "gas" && gasIsIndex ? AIR_QUALITY : telMetrics[id]), [gasIsIndex, telMetrics]);
   // Memoized so the open graph is redrawn when the data changes, not on every render of the card.
   const graphed = useMemo(() => {
     if (!graph) return null;
     if (graph.kind === "node") return { metric: t(NODE_LABEL[graph.id]), spec: NODE_METRICS[graph.id], points: slotPoints(nodeHourly(sample)[graph.id], range, now) };
     if (graph.kind === "observer") return { metric: t(TILE_LABEL[graph.id]), spec: OBSERVER_METRICS[graph.id], points: slotPoints(observerHourly(observerSample)[graph.id], range, now) };
-    return { metric: t(TELEMETRY_LABEL[graph.id]), spec: telMetrics[graph.id], points: readingPoints(telSample[graph.id].points, telSample.bucketMs) };
-  }, [graph, sample, observerSample, telSample, telMetrics, range, now, t]);
-  const freeTelemetry = TELEMETRY_TILES.filter((id) => !telemetryTiles.includes(id) && (id !== "temperature" || telSample.temperature.values.length > 0))
-    .map((id) => ({ value: id, label: t(TELEMETRY_LABEL[id]) }));
+    return { metric: t(telemetryLabel(graph.id)), spec: telemetrySpec(graph.id), points: readingPoints(telSample[graph.id].points, telSample.bucketMs) };
+  }, [graph, sample, observerSample, telSample, telemetryLabel, telemetrySpec, range, now, t]);
+  // A tile whose value this repeater never sends is not offered: temperature, and each sensor tile.
+  const offered = (id: TelemetryTile) => (id !== "temperature" && !isSensorTile(id)) || telSample[id].values.length > 0;
+  const freeTelemetry = TELEMETRY_TILES.filter((id) => !telemetryTiles.includes(id) && offered(id))
+    .map((id) => ({ value: id, label: t(telemetryLabel(id)) }));
   const telemetryTile = (id: TelemetryTile, slot: number) => {
     const accent = c.series[SLOT_ACCENT[slot]!]!;
     const common = {
       compact: true,
       accent,
-      ...sparkButton(t(TELEMETRY_LABEL[id]), { kind: "telemetry", id, color: accent }),
+      ...sparkButton(t(telemetryLabel(id)), { kind: "telemetry", id, color: accent }),
       label: (
         <TilePicker
-          label={t(TELEMETRY_LABEL[id])}
+          label={t(telemetryLabel(id))}
           options={freeTelemetry}
           up={slot >= 2}
           onPick={(next) => onTelemetryTilesChange(telemetryTiles.map((old, i) => (i === slot ? (next as TelemetryTile) : old)))}
@@ -468,6 +479,10 @@ export function AtlasCard({
         return tile(s.signal, m.signal.format, { sublabel: s.rssi !== null ? `${Math.round(s.rssi)} dBm` : null });
       case "errors":
         return tile(s.errors, m.errors.format, { peak: true, counter: true });
+      case "humidity": case "pressure": case "gas": case "power": case "current": case "sensorVoltage": {
+        const channel = s.sensorChannel[id];
+        return tile(s[id], telemetrySpec(id).format, { sublabel: channel === undefined ? null : t("atlas.telemetry.channel", { n: channel }) });
+      }
     }
   };
   // polled only says a reading was ever stored; an assigned poller is what means it is polled now.

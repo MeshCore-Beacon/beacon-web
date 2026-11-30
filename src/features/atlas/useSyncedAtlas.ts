@@ -34,10 +34,11 @@ export function useSyncedAtlas() {
   const { t } = useTranslation();
   const base = useSavedAtlas();
   // Read at send time like the rest: until /info answers, and on an older server, the Telemetry fields and a Poller view stay local.
-  const { atlasTelemetry, atlas7d, atlasPoller } = useFeatures();
+  const { atlasTelemetry, atlas7d, atlasPoller, sensors } = useFeatures();
   const telemetry = useRef(atlasTelemetry);
   const sevenDay = useRef(atlas7d);
   const pollerView = useRef(atlasPoller);
+  const sensorTiles = useRef(sensors);
   // Until /info answers nobody knows what the server stores, so the load holds its adoption and writes wait.
   const infoPending = useFeaturesLoading();
   const infoLoading = useRef(infoPending);
@@ -77,6 +78,7 @@ export function useSyncedAtlas() {
     telemetry.current = atlasTelemetry;
     sevenDay.current = atlas7d;
     pollerView.current = atlasPoller;
+    sensorTiles.current = sensors;
     infoLoading.current = infoPending;
   });
 
@@ -107,7 +109,7 @@ export function useSyncedAtlas() {
           const rev = revision.current;
           // A conflict without a document cleared it: go back through the load before writing.
           if (rev === null) { queued.current = true; return; }
-          const doc = await me.putAtlas(toPut(baseRef.current.latest(), keys.current, rev, telemetry.current, sevenDay.current, pollerView.current));
+          const doc = await me.putAtlas(toPut(baseRef.current.latest(), keys.current, rev, telemetry.current, sevenDay.current, pollerView.current, sensorTiles.current));
           if (generation.current !== mine) return;
           // A save commits exactly rev + 1. Whatever the answer says, the next save builds on that, so a
           // newer copy from another device meets a conflict instead of being overwritten.
