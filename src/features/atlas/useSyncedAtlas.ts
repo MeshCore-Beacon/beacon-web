@@ -84,7 +84,7 @@ export function useSyncedAtlas() {
 
   const markWhenSent = useRef<string | null>(null);
   const adopt = useCallback((doc: ServerAtlas) => {
-    const { atlas, keys: next } = fromServer(doc, baseRef.current.latest(), keys.current, !telemetry.current, !sevenDay.current, !pollerView.current);
+    const { atlas, keys: next } = fromServer(doc, baseRef.current.latest(), keys.current, !telemetry.current, !sevenDay.current, !pollerView.current, !sensorTiles.current);
     keys.current = next;
     setObserverKeys(next);
     revision.current = doc.revision;
@@ -161,7 +161,7 @@ export function useSyncedAtlas() {
         try { previous = localStorage.getItem(OWNER_KEY); } catch { /* storage blocked */ }
         // A copy last synced to someone else is theirs: never merge it into this account, nor lend it anything.
         const foreign = previous !== null && previous !== id;
-        const server = fromServer(doc, foreign ? null : local, {}, !telemetry.current, !sevenDay.current, !pollerView.current);
+        const server = fromServer(doc, foreign ? null : local, {}, !telemetry.current, !sevenDay.current, !pollerView.current, !sensorTiles.current);
         keys.current = server.keys;
         setObserverKeys(server.keys);
         revision.current = doc.revision;

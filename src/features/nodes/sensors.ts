@@ -18,15 +18,21 @@ export type SensorValue = keyof typeof SENSOR_VALUES;
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
+// A point's sensor channels, without anything that is not one: the response is not checked on the way in.
+function sensorsOf(point: NodeTelemetryPoint): NodeSensor[] {
+  const raw: unknown = point.sensors;
+  return Array.isArray(raw) ? raw.filter((s): s is NodeSensor => typeof s === "object" && s !== null && finite((s as NodeSensor).channel)) : [];
+}
+
 // The channels that carry the value somewhere in the points, lowest first.
 export function sensorChannels(points: NodeTelemetryPoint[], value: SensorValue): number[] {
   const seen = new Set<number>();
-  for (const p of points) for (const s of p.sensors ?? []) if (finite(SENSOR_VALUES[value](s)) && finite(s.channel)) seen.add(s.channel);
+  for (const p of points) for (const s of sensorsOf(p)) if (finite(SENSOR_VALUES[value](s))) seen.add(s.channel);
   return [...seen].sort((a, b) => a - b);
 }
 
 export function sensorValue(point: NodeTelemetryPoint, channel: number, value: SensorValue): number | null {
-  const sensor = point.sensors?.find((s) => s.channel === channel);
+  const sensor = sensorsOf(point).find((s) => s.channel === channel);
   const v = sensor && SENSOR_VALUES[value](sensor);
   return finite(v) ? v : null;
 }

@@ -26,8 +26,9 @@ export const emptyAtlas = (): SavedAtlas => ({ version: 2, range: "24h", pins: [
 // without Telemetry tab support never stores `view: "telemetry"` or `telemetryTiles`, so with
 // `keepTelemetry` the previous local pin's two stay in this browser's copy. Likewise `keep7d`: a server
 // without 7d was sent 3d for a local 7d, so its 3d does not replace it. `keepPoller` does for
-// `view: "poller"` what `keepTelemetry` does for the Telemetry view.
-export function fromServer(doc: ServerAtlas, previous: SavedAtlas | null, known: ObserverKeys, keepTelemetry = false, keep7d = false, keepPoller = false): { atlas: SavedAtlas; keys: ObserverKeys } {
+// `view: "poller"` what `keepTelemetry` does for the Telemetry view. `keepSensors`: a server without the
+// sensor tiles was not sent a layout that names one, so the local layout stays where it sends none.
+export function fromServer(doc: ServerAtlas, previous: SavedAtlas | null, known: ObserverKeys, keepTelemetry = false, keep7d = false, keepPoller = false, keepSensors = false): { atlas: SavedAtlas; keys: ObserverKeys } {
   const nodeIds = new Map<string, string>();
   const before = new Map<string, NodePin>();
   const observerIds = new Map<string, string>();
@@ -45,7 +46,8 @@ export function fromServer(doc: ServerAtlas, previous: SavedAtlas | null, known:
       const publicKey = pin.publicKey.toLowerCase();
       if (pin.observerId) keys[pin.observerId] = publicKey;
       const local = before.get(publicKey);
-      const telemetryTiles = pin.telemetryTiles ?? (keepTelemetry ? local?.telemetryTiles : undefined);
+      const keepTiles = keepTelemetry || (keepSensors && local?.telemetryTiles?.some(isSensorTile));
+      const telemetryTiles = pin.telemetryTiles ?? (keepTiles ? local?.telemetryTiles : undefined);
       const kept = (keepTelemetry && local?.view === "telemetry") || (keepPoller && local?.view === "poller");
       const view = pin.view ?? (kept ? local!.view : undefined);
       return { kind: "node", id: pin.id ?? nodeIds.get(publicKey) ?? NO_NODE_ID, publicKey, name: pin.name, observerId: pin.observerId ?? undefined, ...tiles, ...(telemetryTiles && { telemetryTiles }), view };

@@ -96,8 +96,10 @@ export function summarizeTelemetry(data: NodeTelemetry | undefined, range: Atlas
     sensorChannel[tile] = channel;
     return series(points, (p) => sensorValue(p, channel, value));
   };
-  // An air quality index when the gas sensor's channel sends one, its raw resistance otherwise.
-  const gasIsIndex = sensorChannels(points, "airQuality").length > 0;
+  // The lowest gas channel decides: an air quality index when it sends one, its raw resistance otherwise.
+  const indexChannel = sensorChannels(points, "airQuality")[0];
+  const rawChannel = sensorChannels(points, "gas")[0];
+  const gasIsIndex = indexChannel !== undefined && (rawChannel === undefined || indexChannel < rawChannel);
   const sensors = Object.fromEntries(SENSOR_TILES.map((tile) => [tile, tile === "gas" && gasIsIndex ? sensor(tile, "airQuality") : sensor(tile)])) as Record<SensorTile, TelemetrySeries>;
   return {
     ...sensors,

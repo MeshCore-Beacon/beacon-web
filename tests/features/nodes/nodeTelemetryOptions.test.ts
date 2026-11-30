@@ -170,5 +170,10 @@ describe("buildNodeCharts sensors", () => {
     const charts = buildNodeCharts(tele([{ t: 0, readings: 1, sensors: [{ ...bme, lat: 45.1, lon: -74.2, altitude: 120 } as any] }]), colors, labels, "c");
     expect(Object.keys(charts.sensors!)).toEqual(["humidity", "pressure", "airQuality"]);
   });
-});
 
+  it("draws what it can from sensors that are not what the contract says", () => {
+    const odd = [{ t: 0, readings: 1, sensors: {} }, { t: H, readings: 1, sensors: [null, { channel: 2, humidityPct: 41 }] }] as unknown as NodeTelemetry["points"];
+    const charts = buildNodeCharts(tele(odd), colors, labels, "c");
+    expect(values(charts.sensors!.humidity)).toEqual([null, 41]);
+  });
+});

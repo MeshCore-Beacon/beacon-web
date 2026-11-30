@@ -155,5 +155,16 @@ describe("summarizeTelemetry sensors", () => {
     expect(s.gasIsIndex).toBe(true);
     expect(s.gas.latest).toBe(50);
   });
+  it("lets the lowest gas channel decide between resistance and index", () => {
+    const s = summarizeTelemetry(data([point(1, { sensors: [{ channel: 2, gasOhms: 50_000 }, { channel: 3, iaq: 42, iaqAccuracy: 3 }] })]), "24h", now);
+    expect(s.gasIsIndex).toBe(false);
+    expect(s.gas.latest).toBe(50);
+    expect(s.sensorChannel.gas).toBe(2);
+  });
+  it("skips sensors that are not what the contract says", () => {
+    const odd = [{ sensors: {} }, { sensors: [null, "x", { humidityPct: 40 }, { channel: 2, humidityPct: "wet" }, { channel: 3, humidityPct: 41 }] }, { sensors: null }] as unknown as Partial<NodeTelemetryPoint>[];
+    const s = summarizeTelemetry(data(odd.map((extra, i) => point(3 - i, extra))), "24h", now);
+    expect(s.humidity.values).toEqual([41]);
+    expect(s.sensorChannel).toEqual({ humidity: 3 });
+  });
 });
-
