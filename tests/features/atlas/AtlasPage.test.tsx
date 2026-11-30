@@ -79,6 +79,15 @@ describe("Atlas page", () => {
     await waitFor(() => expect(api.getNodeActivity).toHaveBeenCalledWith(pin.id, "24h", expect.any(AbortSignal)));
   });
 
+  it("lays the cards out in as many columns as fit, with no fixed column count or page width", async () => {
+    save();
+    mount();
+    const grid = (await card("Renamed repeater")).parentElement!;
+    expect(grid).toHaveClass("grid", "grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))]");
+    expect(grid.className).not.toMatch(/grid-cols-[23]\b/);
+    expect(grid.parentElement!.className).not.toMatch(/max-w-/);
+  });
+
   it("keeps the search in a toolbar with the saved count chip beside the range picker, and lists matches only while typing", async () => {
     save();
     mount();
