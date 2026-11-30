@@ -36,3 +36,15 @@ export function sensorValue(point: NodeTelemetryPoint, channel: number, value: S
   const v = sensor && SENSOR_VALUES[value](sensor);
   return finite(v) ? v : null;
 }
+
+// How far a gas sensor's own calibration has got, 0 to 3, at the newest point where the channel sent an air
+// quality index. Below 3 the index is still a guess.
+export function airQualityAccuracy(points: NodeTelemetryPoint[], channel: number): number | null {
+  for (let i = points.length - 1; i >= 0; i--) {
+    const sensor = sensorsOf(points[i]!).find((s) => s.channel === channel && finite(s.iaq));
+    if (!sensor) continue;
+    const a: unknown = sensor.iaqAccuracy;
+    return typeof a === "number" && Number.isInteger(a) && a >= 0 && a <= 3 ? a : null;
+  }
+  return null;
+}

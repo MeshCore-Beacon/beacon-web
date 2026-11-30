@@ -1,6 +1,6 @@
 import type { NodeTelemetry, NodeTelemetryRange } from "../nodes/types";
 import { airtimePct } from "../nodes/telemetry";
-import { sensorChannels, sensorValue, type SensorValue } from "../nodes/sensors";
+import { airQualityAccuracy, sensorChannels, sensorValue, type SensorValue } from "../nodes/sensors";
 import { HOUR, SENSOR_TILES, type AtlasRange, type SensorTile } from "./atlas";
 
 // The route to ask per card range. 3d is a 72h read where the server offers it (features.atlasTelemetry);
@@ -41,10 +41,11 @@ export interface TelemetrySample {
   pressure: TelemetrySeries; // hPa
   gas: TelemetrySeries; // kOhm, or an air quality index when gasIsIndex
   gasIsIndex: boolean;
+  gasAccuracy: number | null; // the index's calibration status, 0 to 3; null for a resistance
   power: TelemetrySeries; // W
   current: TelemetrySeries; // A
   sensorVoltage: TelemetrySeries; // V
-  sensorChannel: Partial<Record<SensorTile, number>>; // the channel each tile reads
+  sensorChannel: Partial<Record<SensorTile, number>>; // the channel each tile reads; the tiles do not show it
   rebooted: boolean; // uptime fell somewhere in the window
   readings: number; // points in the window, whatever they carry
   latestAt: number | null; // newest reading in the window, epoch ms
@@ -104,6 +105,7 @@ export function summarizeTelemetry(data: NodeTelemetry | undefined, range: Atlas
   return {
     ...sensors,
     gasIsIndex,
+    gasAccuracy: gasIsIndex ? airQualityAccuracy(points, indexChannel) : null,
     sensorChannel,
     // A battery never reads zero: a 0 mV reading is "no battery", as on the Observer tiles.
     battery: series(points, (p) => (finite(p.batteryMv) && p.batteryMv > 0 ? p.batteryMv / 1000 : null)),

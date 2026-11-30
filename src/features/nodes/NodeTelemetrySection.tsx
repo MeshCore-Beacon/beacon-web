@@ -8,6 +8,8 @@ import { ChartCard } from "../stats/cards";
 import { useChartColors } from "../stats/chartTheme";
 import { Segmented } from "../stats/Segmented";
 import { SENSOR_CHARTS, buildNodeCharts } from "./nodeTelemetryOptions";
+import { accuracyText } from "./accuracyText";
+import { AccuracyChip } from "./AccuracyChip";
 import { hasNodeTelemetry } from "./telemetry";
 import { useNodePolling, useNodeTelemetry, type NodeTelemetryRange } from "./useNodeTelemetry";
 import type { Node, NodeTelemetry } from "./types";
@@ -46,13 +48,15 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
           temperature: t("nodeDetail.telemetry.temperature", { unit: tempSymbol(tempUnit) }),
           noise: t("nodeDetail.telemetry.noise"),
           channel: (n) => t("nodeDetail.telemetry.channel", { n }),
+          accuracy: (n) => accuracyText(t, n),
         }, tempUnit)
       : {}),
     [source, colors, t, tempUnit],
   );
   const sensorCards = SENSOR_CHARTS.flatMap((id) => {
     const option = charts.sensors?.[id];
-    return option ? [{ id, title: t(`nodeDetail.telemetry.sensors.${id}`), option }] : [];
+    const chip = id === "airQuality" && charts.airQualityAccuracy !== undefined ? <AccuracyChip accuracy={charts.airQualityAccuracy} /> : undefined;
+    return option ? [{ id, title: t(`nodeDetail.telemetry.sensors.${id}`), option, chip }] : [];
   });
   const drawn = sensorCards.length > 0 || [charts.battery, charts.temperature, charts.noise, charts.airtime].some(Boolean);
   if (hasData && drawn && data !== shown) setShown(data!);
@@ -118,7 +122,7 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
             const option = charts[key];
             return option ? <ChartCard key={id} title={title} height={CHART_HEIGHT} option={option} /> : null;
           })}
-          {sensorCards.map(({ id, title, option }) => <ChartCard key={id} title={title} height={CHART_HEIGHT} option={option} />)}
+          {sensorCards.map(({ id, title, option, chip }) => <ChartCard key={id} title={title} right={chip} height={CHART_HEIGHT} option={option} />)}
         </div>
       ) : (
         <div className="mt-2 font-mono text-[13px] text-text-dim">

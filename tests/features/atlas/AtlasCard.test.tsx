@@ -773,6 +773,30 @@ describe("AtlasCard", () => {
       expect(handlers.onTelemetryTilesChange).toHaveBeenCalledWith(["temperature", "noise", "uptime", "airtime"]);
     });
 
+    it("names the gas tile for the air quality index it shows, with a calibration chip that explains itself and no channel caption", async () => {
+      const bme = (iaqAccuracy: number) => ({ ...week, points: week.points.map((p) => ({ ...p, sensors: [{ channel: 2, humidityPct: 21.5, pressureHpa: 984.3, iaq: 138, iaqAccuracy }] })) });
+      vi.mocked(api.getNodeTelemetry).mockResolvedValue(bme(1) as never);
+      const tiles = { pin: { ...pin, telemetryTiles: ["gas", "humidity", "pressure", "battery"] }, view: "telemetry" as const };
+      const { unmount } = mount(tiles);
+      expect(await screen.findByText("IAQ 138")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Change tile: Air quality" })).toBeInTheDocument();
+      const chip = screen.getByText("1/3");
+      expect(chip).toHaveAttribute("data-accuracy", "1");
+      expect(chip.closest(".flex-wrap")!.firstElementChild).toHaveTextContent("Air quality");
+      expect(chip.className).toContain("text-warn");
+      expect(screen.queryByText(/Channel 2/)).toBeNull();
+      fireEvent.mouseEnter(chip.parentElement!);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(/Calibrating \(1\/3\).*calibrates itself over hours to days/);
+      fireEvent.mouseLeave(chip.parentElement!);
+      expect(screen.getByText("21.5%")).toBeInTheDocument();
+      expect(screen.getByText("984.3 hPa")).toBeInTheDocument();
+      unmount();
+      client.clear();
+      vi.mocked(api.getNodeTelemetry).mockResolvedValue(bme(3) as never);
+      mount(tiles);
+      expect((await screen.findByText("3/3")).className).toContain("text-green");
+    });
+
     it("shows packets, signal and errors per the readings", async () => {
       mount({ pin: { ...pin, telemetryTiles: ["packets", "signal", "errors", "battery"] }, view: "telemetry" });
       expect(await screen.findByText("200/h")).toBeInTheDocument();

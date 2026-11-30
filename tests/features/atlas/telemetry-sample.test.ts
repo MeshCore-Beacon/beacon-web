@@ -167,4 +167,11 @@ describe("summarizeTelemetry sensors", () => {
     expect(s.humidity.values).toEqual([41]);
     expect(s.sensorChannel).toEqual({ humidity: 3 });
   });
+  it("carries the air quality sensor's newest calibration status, and none for a resistance", () => {
+    const iaq = (hoursAgo: number, iaqAccuracy: number) => point(hoursAgo, { sensors: [{ channel: 2, iaq: 100, iaqAccuracy }] });
+    expect(summarizeTelemetry(data([iaq(3, 0), iaq(2, 1), point(1, {})]), "24h", now).gasAccuracy).toBe(1);
+    expect(summarizeTelemetry(data([iaq(2, 2), iaq(1, 3)]), "24h", now).gasAccuracy).toBe(3);
+    expect(summarizeTelemetry(data([point(1, { sensors: [{ channel: 2, gasOhms: 50_000 }] })]), "24h", now).gasAccuracy).toBeNull();
+    expect(summarizeTelemetry(readings, "24h", now).gasAccuracy).toBeNull();
+  });
 });

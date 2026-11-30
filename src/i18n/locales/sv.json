@@ -383,6 +383,9 @@
       "observations_other": "{{formatted}} obs",
       "hops": "Hopp",
       "telemetry": {
+        "calibrating": "Kalibrerar ({{n}}/3)",
+        "calibrated": "Kalibrerad (3/3)",
+        "accuracyHelp": "Sensorn kalibrerar sig själv under timmar till dagar och anger hur långt den har kommit, från 0 till 3. Under 3 är luftkvalitetsindexet en uppskattning som fortfarande kan ändras mycket.",
         "channel": "Kanal {{n}}",
         "sensors": {
           "humidity": "Luftfuktighet (%)",
@@ -1153,7 +1156,6 @@
       "viewTelemetry": "Telemetri",
       "viewPoller": "Pollare",
       "telemetry": {
-        "channel": "Kanal {{n}}",
         "humidity": "Luftfuktighet",
         "pressure": "Lufttryck",
         "gas": "Gas",

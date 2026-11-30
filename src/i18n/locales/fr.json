@@ -390,6 +390,9 @@
       "observations_many": "{{formatted}} obs.",
       "hops": "Sauts",
       "telemetry": {
+        "calibrating": "Calibrage en cours ({{n}}/3)",
+        "calibrated": "Calibré (3/3)",
+        "accuracyHelp": "Le capteur se calibre tout seul en quelques heures à quelques jours et indique où il en est, de 0 à 3. En dessous de 3, l'indice de qualité de l'air est une estimation et peut encore beaucoup changer.",
         "channel": "Canal {{n}}",
         "sensors": {
           "humidity": "Humidité (%)",
@@ -1263,7 +1266,6 @@
       "pinViewHelp": "Faire de cet onglet celui sur lequel la fiche s’ouvre",
       "viewPinned": "La fiche s’ouvre sur cet onglet",
       "telemetry": {
-        "channel": "Canal {{n}}",
         "humidity": "Humidité",
         "pressure": "Pression",
         "gas": "Gaz",

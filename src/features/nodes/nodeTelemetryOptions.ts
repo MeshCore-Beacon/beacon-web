@@ -4,7 +4,7 @@ import { MONO, airtimeOption, metricLineOption, mvToVolts } from "../stats/chart
 import { intervalToMs } from "../stats/transforms";
 import { airtimePct } from "./telemetry";
 import { toDisplayTemp, type TemperatureUnit } from "../../lib/units";
-import { sensorChannels, sensorValue, type SensorValue } from "./sensors";
+import { airQualityAccuracy, sensorChannels, sensorValue, type SensorValue } from "./sensors";
 import type { NodeTelemetry, NodeTelemetryPoint } from "./types";
 
 // The server skips empty buckets. Put an empty point in each one so the line breaks there
@@ -30,6 +30,9 @@ export interface NodeCharts {
   noise?: EChartsOption;
   airtime?: EChartsOption;
   sensors?: Partial<Record<SensorChart, EChartsOption>>;
+  // The calibration status (0 to 3) of the one channel on the air quality chart, for its heading. With
+  // several channels each line carries its own.
+  airQualityAccuracy?: number;
 }
 
 export interface NodeChartLabels {
@@ -37,6 +40,7 @@ export interface NodeChartLabels {
   temperature: string;
   noise: string;
   channel: (n: number) => string; // names a sensor channel's line
+  accuracy: (n: number) => string; // a gas sensor's calibration status, 0 to 3
 }
 
 const has = (points: NodeTelemetryPoint[], pick: (p: NodeTelemetryPoint) => number | undefined) =>
@@ -85,6 +89,11 @@ export function buildNodeCharts(data: NodeTelemetry, c: ChartColors, labels: Nod
   if (temperatures.length > 0) out.temperature = lines(temperatures);
   for (const id of SENSOR_CHARTS) {
     const sensorLines = channelLines(id, 0);
+    if (id === "airQuality") {
+      const accuracies = sensorChannels(data.points, id).map((channel) => airQualityAccuracy(data.points, channel));
+      if (accuracies.length === 1) out.airQualityAccuracy = accuracies[0] ?? undefined;
+      else sensorLines.forEach((l, i) => { const a = accuracies[i]; if (a != null) l.name = `${l.name} · ${labels.accuracy(a)}`; });
+    }
     if (sensorLines.length > 0) (out.sensors ??= {})[id] = lines(sensorLines);
   }
   if (has(data.points, (p) => p.noiseFloorDb)) out.noise = line(labels.noise, c.warn, (p) => p.noiseFloorDb ?? null);

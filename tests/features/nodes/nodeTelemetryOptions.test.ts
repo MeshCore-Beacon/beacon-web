@@ -9,7 +9,7 @@ const colors: ChartColors = {
   textBright: "#fff", textNormal: "#ccc", textMuted: "#999", textDim: "#666", bgBase: "#000", bgSurface: "#111",
   bgRaised: "#222", border: "#333", borderSubtle: "#2a2a2a", series: ["#s0", "#s1", "#s2"],
 };
-const labels = { battery: "Battery (V)", temperature: "Temperature (°C)", noise: "Noise floor (dBm)", channel: (n: number) => `Channel ${n}` };
+const labels = { battery: "Battery (V)", temperature: "Temperature (°C)", noise: "Noise floor (dBm)", channel: (n: number) => `Channel ${n}`, accuracy: (n: number) => (n >= 3 ? "Calibrated (3/3)" : `Calibrating (${n}/3)`) };
 const H = 3_600_000;
 const tele = (points: NodeTelemetry["points"], interval = "1h"): NodeTelemetry => ({ range: "24h", interval, polled: true, untrustedReadings: 0, points });
 
@@ -175,5 +175,17 @@ describe("buildNodeCharts sensors", () => {
     const odd = [{ t: 0, readings: 1, sensors: {} }, { t: H, readings: 1, sensors: [null, { channel: 2, humidityPct: 41 }] }] as unknown as NodeTelemetry["points"];
     const charts = buildNodeCharts(tele(odd), colors, labels, "c");
     expect(values(charts.sensors!.humidity)).toEqual([null, 41]);
+  });
+
+  it("says how far an air quality sensor's calibration has got: one figure for the heading's chip, or on each line for several channels", () => {
+    const iaq = (channel: number, iaqAccuracy: number | undefined) => ({ channel, iaq: 100, iaqAccuracy });
+    const one = buildNodeCharts(tele([{ t: 0, readings: 1, sensors: [iaq(2, 0)] }, { t: H, readings: 1, sensors: [iaq(2, 1)] }, { t: 2 * H, readings: 1 }]), colors, labels, "c");
+    expect(one.airQualityAccuracy).toBe(1);
+    expect(names(one.sensors!.airQuality)).toEqual(["Channel 2"]);
+    const two = buildNodeCharts(tele([{ t: 0, readings: 1, sensors: [iaq(2, 3), iaq(3, 2)] }]), colors, labels, "c");
+    expect(two.airQualityAccuracy).toBeUndefined();
+    expect(names(two.sensors!.airQuality)).toEqual(["Channel 2 · Calibrated (3/3)", "Channel 3 · Calibrating (2/3)"]);
+    const unknown = buildNodeCharts(tele([{ t: 0, readings: 1, sensors: [iaq(2, undefined)] }, { t: H, readings: 1, sensors: [{ channel: 2, iaq: 90, iaqAccuracy: 7 }] }]), colors, labels, "c");
+    expect(unknown.airQualityAccuracy).toBeUndefined();
   });
 });

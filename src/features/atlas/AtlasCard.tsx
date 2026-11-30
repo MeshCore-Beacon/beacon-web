@@ -30,6 +30,7 @@ import { DOT_LIMIT, sparkValues } from "./telemetry-sample";
 import type { ObserverSample, PayloadShare } from "./observer-sample";
 import { TileGraph } from "./TileGraph";
 import { AIR_QUALITY, NODE_METRICS, OBSERVER_METRICS, percent, perHour, readingPoints, shortUptime, slotPoints, telemetryMetrics, type NodeTile } from "./tile-graph";
+import { AccuracyChip } from "../nodes/AccuracyChip";
 import { useAtlasObserver } from "./useAtlasObserver";
 import type { CardHandleProps } from "./useCardDrag";
 import { ViewTabs } from "./ViewTabs";
@@ -451,7 +452,7 @@ export function AtlasCard({
     const tile = (
       series: { latest: number | null; values: number[] },
       format: (v: number) => string,
-      options: { peak?: boolean; sublabel?: string | null; counter?: boolean; title?: (v: number) => string } = {},
+      options: { peak?: boolean; sublabel?: ReactNode; counter?: boolean; title?: (v: number) => string } = {},
     ) => (
       <StatCard
         {...common}
@@ -479,10 +480,8 @@ export function AtlasCard({
         return tile(s.signal, m.signal.format, { sublabel: s.rssi !== null ? `${Math.round(s.rssi)} dBm` : null });
       case "errors":
         return tile(s.errors, m.errors.format, { peak: true, counter: true });
-      case "humidity": case "pressure": case "gas": case "power": case "current": case "sensorVoltage": {
-        const channel = s.sensorChannel[id];
-        return tile(s[id], telemetrySpec(id).format, { sublabel: channel === undefined ? null : t("atlas.telemetry.channel", { n: channel }) });
-      }
+      case "humidity": case "pressure": case "gas": case "power": case "current": case "sensorVoltage":
+        return tile(s[id], telemetrySpec(id).format, { sublabel: id === "gas" && s.gasAccuracy !== null ? <AccuracyChip accuracy={s.gasAccuracy} compact /> : null });
     }
   };
   // polled only says a reading was ever stored; an assigned poller is what means it is polled now.
