@@ -327,6 +327,7 @@
         "noEvidence": "Aucune annonce reçue de ce répéteur",
         "noClaim": "Cette radio n’a aucune déclaration d’interrogation.",
         "noTargets": "Elle n’interroge encore aucun répéteur.",
+        "readingsUnit": "mesures",
         "localNote": "Mode local. Cet observateur n’envoie aucune déclaration, donc les places et l’état de connexion ne sont pas connus.",
         "loadFailed": "Impossible de charger l’interrogateur."
       },
@@ -334,6 +335,8 @@
         "tag": "Externe",
         "info": "Ces mesures viennent d’un observateur que ce site ne gère pas. Son propriétaire l’a peut-être réglé pour vérifier ce répéteur lui-même, ou il est peut-être géré par un autre logiciel. Les mesures nous sont parvenues par un réseau partagé, alors nous les affichons, mais ce site ne décide pas quand cet observateur vérifie le répéteur.",
         "alsoReportedBy": "Aussi signalé par",
+        "reportedBy": "Signalé par",
+        "claimStale": "aucune déclaration en cours",
         "alsoChecked": "Aussi vérifié par un observateur externe",
         "follows": "suit {{host}}",
         "readingsOnly": "envoie seulement des mesures",
@@ -387,6 +390,22 @@
       "observations_many": "{{formatted}} obs.",
       "hops": "Sauts",
       "telemetry": {
+        "calibrating": "Calibrage en cours ({{n}}/3)",
+        "calibrated": "Calibré (3/3)",
+        "accuracyHelp": "Le capteur se calibre tout seul en quelques heures à quelques jours et indique où il en est, de 0 à 3. En dessous de 3, l'indice de qualité de l'air est une estimation et peut encore beaucoup changer.",
+        "channel": "Canal {{n}}",
+        "sensors": {
+          "humidity": "Humidité (%)",
+          "pressure": "Pression (hPa)",
+          "gas": "Gaz (kΩ)",
+          "airQuality": "Qualité de l'air (IAQ)",
+          "sensorVoltage": "Tension du capteur (V)",
+          "current": "Courant (A)",
+          "power": "Puissance (W)",
+          "distance": "Distance (m)",
+          "moisture": "Humidité du sol (%)",
+          "light": "Luminosité (lux)"
+        },
         "title": "Télémétrie",
         "range": "Période de télémétrie",
         "battery": "Batterie (V)",
@@ -1247,6 +1266,13 @@
       "pinViewHelp": "Faire de cet onglet celui sur lequel la fiche s’ouvre",
       "viewPinned": "La fiche s’ouvre sur cet onglet",
       "telemetry": {
+        "humidity": "Humidité",
+        "pressure": "Pression",
+        "gas": "Gaz",
+        "airQuality": "Qualité de l'air",
+        "power": "Puissance",
+        "current": "Courant",
+        "sensorVoltage": "Tension du capteur",
         "temperature": "Température",
         "packets": "Paquets",
         "signal": "Signal",
@@ -1475,6 +1501,7 @@
         "firing_other": "En alerte : {{count}} alertes",
         "turnOn": "Alerte : {{name}}",
         "backOnlineHint": "Activez d'abord « {{name}} ».",
+        "goneQuietHint": "Un délai court peut donner de fausses alertes sur les radios entendues seulement par leurs annonces.",
         "voltsPerDay": "{{volts}} V par jour",
         "hours_one": "{{count}} heure",
         "hours_many": "{{count}} heures",
@@ -1504,6 +1531,7 @@
         "kinds": {
           "gone_quiet": { "name": "Silence", "when": "Quand la radio n'a pas été entendue depuis ce délai." },
           "back_online": { "name": "De retour", "when": "Quand la radio est de nouveau entendue après un silence." },
+          "telemetry_stopped": { "name": "Télémétrie arrêtée", "when": "Quand aucune télémétrie n'est arrivée depuis ce délai." },
           "battery_low": { "name": "Batterie faible", "when": "Quand la batterie reste sous cette tension." },
           "battery_falling": { "name": "Batterie en baisse", "when": "Quand la batterie baisse plus vite que cela en une journée." },
           "rebooted": { "name": "Redémarrage", "when": "Quand la radio redémarre." },
@@ -1515,7 +1543,7 @@
         "reason": {
           "observerNoData": "Cet observateur ne remonte pas {{what}}.",
           "repeatersOnly": "Seuls les répéteurs remontent {{what}}.",
-          "notPolled": "Beacon ne sonde pas ce répéteur. Demandez d'abord sa télémétrie.",
+          "notPolled": "Aucune télémétrie n'arrive pour ce répéteur. Demandez d'abord sa télémétrie.",
           "noData": "Ce répéteur ne remonte pas {{what}}.",
           "observerNoClock": "Les observateurs n'ont pas de dérive d'horloge.",
           "clockRepeatersOnly": "Seuls les répéteurs et les serveurs de salle remontent leur horloge.",
@@ -1526,7 +1554,8 @@
           "battery": "le niveau de batterie",
           "uptime": "la durée de fonctionnement",
           "temperature": "la température",
-          "noise": "le niveau de bruit"
+          "noise": "le niveau de bruit",
+          "telemetry": "la télémétrie"
         },
         "errors": {
           "battery_low": "Entrez une tension entre 2,50 et 5,00.",

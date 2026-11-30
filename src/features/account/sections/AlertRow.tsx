@@ -13,7 +13,7 @@ import { useDisplayUnits } from "../../../hooks/useFeatures";
 import { tempSymbol } from "../../../lib/units";
 import { alertErrorText } from "../errors";
 import {
-  BATTERY_FALLING_STEPS, CLOCK_SECONDS, OBSERVER_OFFLINE_MINUTES, durationText, goneQuietHours, inputsFor, parseInputs, parseTemperature, temperatureLimits, type Inputs, type Parsed,
+  BATTERY_FALLING_STEPS, CLOCK_SECONDS, OBSERVER_OFFLINE_MINUTES, durationText, quietHours, inputsFor, parseInputs, parseTemperature, temperatureLimits, type Inputs, type Parsed,
 } from "../alertRules";
 import type { AlertKind, AlertRule, AlertTarget } from "../types";
 import { useSessionEnded } from "./useSessionEnded";
@@ -102,7 +102,7 @@ export function AlertRow({ target, kind, rule, goneQuietOn }: { target: AlertTar
 
   let input = null;
   switch (kind) {
-    case "gone_quiet": input = select("hours", goneQuietHours(target, rule?.threshold ?? null), (h) => durationText(t, "hours", h)); break;
+    case "gone_quiet": case "telemetry_stopped": input = select("hours", quietHours(rule?.threshold ?? null), (h) => durationText(t, "hours", h)); break;
     case "battery_falling": input = select("drop", BATTERY_FALLING_STEPS, (m) => t("account.alerts.voltsPerDay", { volts: (m / 1000).toFixed(1) })); break;
     case "clock": input = select("drift", CLOCK_SECONDS, (s) => secondsText(t, s)); break;
     case "observer_offline": input = select("offline", OBSERVER_OFFLINE_MINUTES, (m) => minutesText(t, m)); break;
@@ -127,6 +127,7 @@ export function AlertRow({ target, kind, rule, goneQuietOn }: { target: AlertTar
         <Switch label={t("account.alerts.turnOn", { name })} checked={checked} disabled={blocked || save.isPending} onChange={toggle} stateText={checked ? t("account.alerts.on") : t("account.alerts.off")} />
       </div>
       {input && <div className="flex flex-wrap items-center gap-2">{input}{unit && <span className="font-mono text-xs text-text-muted">{unit}</span>}</div>}
+      {kind === "gone_quiet" && <p className="text-xs text-text-muted">{t("account.alerts.goneQuietHint")}</p>}
       {blocked && <p className="text-xs text-text-muted">{t("account.alerts.backOnlineHint", { name: t("account.alerts.kinds.gone_quiet.name") })}</p>}
       {stateText && (
         <p className="font-mono text-xs text-text-normal">

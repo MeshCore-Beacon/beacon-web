@@ -1,6 +1,7 @@
 import type { NodeTelemetry, NodeTelemetryRange } from "../nodes/types";
 import { airtimePct } from "../nodes/telemetry";
-import { HOUR, type AtlasRange } from "./atlas";
+import { airQualityAccuracy, sensorChannels, sensorValue, type SensorValue } from "../nodes/sensors";
+import { HOUR, SENSOR_TILES, type AtlasRange, type SensorTile } from "./atlas";
 
 // The route to ask per card range. 3d is a 72h read where the server offers it (features.atlasTelemetry);
 // older servers only know 168h, which is trimmed to the window here.
@@ -35,6 +36,16 @@ export interface TelemetrySample {
   signal: TelemetrySeries; // SNR, dB
   rssi: number | null;
   errors: TelemetrySeries; // receive errors per hour
+  // Sensor tiles read the lowest channel that carries the value in the window.
+  humidity: TelemetrySeries; // percent
+  pressure: TelemetrySeries; // hPa
+  gas: TelemetrySeries; // kOhm, or an air quality index when gasIsIndex
+  gasIsIndex: boolean;
+  gasAccuracy: number | null; // the index's calibration status, 0 to 3; null for a resistance
+  power: TelemetrySeries; // W
+  current: TelemetrySeries; // A
+  sensorVoltage: TelemetrySeries; // V
+  sensorChannel: Partial<Record<SensorTile, number>>; // the channel each tile reads; the tiles do not show it
   rebooted: boolean; // uptime fell somewhere in the window
   readings: number; // points in the window, whatever they carry
   latestAt: number | null; // newest reading in the window, epoch ms
@@ -64,6 +75,8 @@ function bucketOf(interval: string | undefined): number {
   return (hours ? Number(hours[1]) : 1) * HOUR;
 }
 
+const TILE_VALUE: Record<SensorTile, SensorValue> = { humidity: "humidity", pressure: "pressure", gas: "gas", power: "power", current: "current", sensorVoltage: "sensorVoltage" };
+
 export function summarizeTelemetry(data: NodeTelemetry | undefined, range: AtlasRange, now: number): TelemetrySample {
   const from = now - WINDOW_HOURS[range] * HOUR;
   const points = (data?.points ?? []).filter((p) => finite(p.t) && p.t >= from && p.t <= now + HOUR).sort((a, b) => a.t - b.t);
@@ -76,7 +89,24 @@ export function summarizeTelemetry(data: NodeTelemetry | undefined, range: Atlas
   const lastPackets = [...points].reverse().find((p) => perHour(p.packetsReceived, p.counterSpanSecs) !== null);
   const lastSignal = [...points].reverse().find((p) => finite(p.lastSnrDb));
   const uptime = series(points, (p) => (finite(p.uptimeSeconds) && p.uptimeSeconds >= 0 ? p.uptimeSeconds : null));
+  const sensorChannel: Partial<Record<SensorTile, number>> = {};
+  const empty: TelemetrySeries = { latest: null, values: [], points: [] };
+  const sensor = (tile: SensorTile, value: SensorValue = TILE_VALUE[tile]): TelemetrySeries => {
+    const channel = sensorChannels(points, value)[0];
+    if (channel === undefined) return empty;
+    sensorChannel[tile] = channel;
+    return series(points, (p) => sensorValue(p, channel, value));
+  };
+  // The lowest gas channel decides: an air quality index when it sends one, its raw resistance otherwise.
+  const indexChannel = sensorChannels(points, "airQuality")[0];
+  const rawChannel = sensorChannels(points, "gas")[0];
+  const gasIsIndex = indexChannel !== undefined && (rawChannel === undefined || indexChannel <= rawChannel);
+  const sensors = Object.fromEntries(SENSOR_TILES.map((tile) => [tile, tile === "gas" && gasIsIndex ? sensor(tile, "airQuality") : sensor(tile)])) as Record<SensorTile, TelemetrySeries>;
   return {
+    ...sensors,
+    gasIsIndex,
+    gasAccuracy: gasIsIndex ? airQualityAccuracy(points, indexChannel) : null,
+    sensorChannel,
     // A battery never reads zero: a 0 mV reading is "no battery", as on the Observer tiles.
     battery: series(points, (p) => (finite(p.batteryMv) && p.batteryMv > 0 ? p.batteryMv / 1000 : null)),
     noise: series(points, (p) => p.noiseFloorDb),

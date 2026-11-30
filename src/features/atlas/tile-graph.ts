@@ -55,8 +55,18 @@ export function telemetryMetrics(tempUnit: TemperatureUnit): Record<TelemetryTil
     packets: rate,
     signal: { format: (v) => `${v.toFixed(1)} dB`, unit: "dB" },
     errors: rate,
+    humidity: { format: (v) => `${v.toFixed(1)}%`, unit: "%" },
+    pressure: { format: (v) => `${v.toFixed(1)} hPa`, unit: "hPa" },
+    gas: { format: (v) => `${v.toFixed(1)} kΩ`, unit: "kΩ" },
+    // A power monitor reads a reverse current as negative, so neither axis is pinned to zero.
+    power: { format: (v) => `${v.toFixed(3)} W`, unit: "W" },
+    current: { format: (v) => `${v.toFixed(3)} A`, unit: "A" },
+    sensorVoltage: { format: (v) => `${v.toFixed(2)} V`, unit: "V" },
   };
 }
+
+// The gas tile of a sensor that sends an air quality index instead of a resistance.
+export const AIR_QUALITY: TileMetric = { format: (v) => `IAQ ${Math.round(v)}`, unit: "IAQ", zero: true };
 
 export type GraphPoint = [number, number | null];
 

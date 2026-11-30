@@ -300,6 +300,9 @@ describe("NodePollerSection states", () => {
     const { onViewNode } = mount({ claim: null, readings24h: 9, foreignReadings24h: 9, targets: [target({ ...bare, latestReadingRssi: -91.4, latestReadingSigned: true }), target({ ...bare, nodeId: null, publicKey: key("c0ffee11"), name: "Bravo" })] });
     expect(await screen.findByText("Local mode. This observer reports no claim, so slots and login state are not known.")).toBeInTheDocument();
     expect(document.querySelector("[data-claim-tags] [data-chip=local-observer]")).toHaveTextContent("Local");
+    // The tag shares the count's row, as the Signed chip does beside a claim's slot count.
+    const row = document.querySelector("[data-claim-tags]")!.parentElement!.parentElement!;
+    expect(row).toHaveTextContent(/^\d+\s*readings/);
     expect(screen.getByRole("button", { name: /Runs in local mode: it polls repeaters its owner set up by hand and follows no server\./ })).toBeInTheDocument();
     expect(screen.getByText("9")).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();

@@ -177,13 +177,20 @@ describe("NodeTelemetrySection", () => {
 
     it("lists them under the poller, flags the poller and links each one to its Poller view", async () => {
       mockTelemetry.mockResolvedValue({ ...tele([point]), foreign: "some" });
-      mockPolling.mockResolvedValue(polling({ foreign: [lakeside, { ...lakeside, observerId: "obs-local", name: "Shed", pollHost: null, signed: false, claimed: false }] }));
+      const shed = { ...lakeside, observerId: "obs-local", name: "Shed", pollHost: null, signed: false, claimed: false, local: true };
+      // A foreign poller that went quiet: its claim is stale, so claimed is false, but it is not local.
+      const quiet = { ...lakeside, observerId: "obs-quiet", name: "Quiet", pollHost: null, signed: false, claimed: false, local: false };
+      mockPolling.mockResolvedValue(polling({ foreign: [lakeside, shed, quiet] }));
       const { onViewObserver } = renderSection();
       expect(await screen.findByText("Also reported by")).toBeInTheDocument();
       expect(screen.getByText("Also checked by an outside observer")).toBeInTheDocument();
       expect(screen.getByText("Includes foreign readings")).toBeInTheDocument();
       const rows = document.querySelectorAll("[data-foreign-observer]");
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(3);
+      expect(rows[2]!.querySelector("[data-chip=local-observer]")).toBeNull();
+      expect(rows[2]).toHaveTextContent("Foreign");
+      expect(rows[2]).toHaveTextContent("no current claim");
+      expect(rows[2]).not.toHaveTextContent("sends readings only");
       expect(rows[0]).toHaveTextContent("Foreign");
       expect(rows[0]).toHaveTextContent("Signed");
       expect(rows[0]).toHaveTextContent("follows other.example.org");
@@ -208,7 +215,7 @@ describe("NodeTelemetrySection", () => {
     });
 
     it("calls the source local when every outside reporter sends no claim", async () => {
-      const shed = { ...lakeside, observerId: "obs-local", name: "Shed", pollHost: null, signed: false, claimed: false };
+      const shed = { ...lakeside, observerId: "obs-local", name: "Shed", pollHost: null, signed: false, claimed: false, local: true };
       mockTelemetry.mockResolvedValue({ ...tele([point]), foreign: "all" });
       mockPolling.mockResolvedValue(polling({ poller: null, foreign: [shed] }));
       renderSection();
@@ -221,7 +228,9 @@ describe("NodeTelemetrySection", () => {
       mockTelemetry.mockResolvedValue(tele([], false));
       mockPolling.mockResolvedValue(polling({ polled: false, latestReadingAt: null, poller: null, foreign: [lakeside] }));
       renderSection();
-      expect(await screen.findByText("Also reported by")).toBeInTheDocument();
+      // No poller of this server checks it, so they are not "also".
+      expect(await screen.findByText("Reported by")).toBeInTheDocument();
+      expect(screen.queryByText("Also reported by")).not.toBeInTheDocument();
       expect(screen.getByText("Lakeside")).toBeInTheDocument();
     });
 

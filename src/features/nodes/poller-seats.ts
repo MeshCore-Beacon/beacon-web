@@ -30,7 +30,7 @@ export function isLocalPoller(data: NodePoller): boolean {
   return !data.claim && (data.foreignReadings24h ?? 0) > 0;
 }
 
-// The readings carry no source, so a panel reads as local only when every outside reporter listed sends no claim.
+// The readings carry no source, so a panel reads as local only when every outside reporter listed has no claim at all.
 export function allLocal(foreign: NodePollingForeign[] | undefined): boolean {
-  return !!foreign && foreign.length > 0 && foreign.every((f) => f.claimed === false);
+  return !!foreign && foreign.length > 0 && foreign.every((f) => f.local === true);
 }

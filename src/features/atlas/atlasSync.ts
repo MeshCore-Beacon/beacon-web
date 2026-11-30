@@ -1,4 +1,4 @@
-import { NO_NODE_ID, effectiveRange, parseAtlas, pinKey, type AtlasPin, type NodePin, type AtlasRange, type AtlasView, type ObserverTile, type SavedAtlas, type TelemetryTile } from "./atlas";
+import { isSensorTile, NO_NODE_ID, effectiveRange, parseAtlas, pinKey, type AtlasPin, type NodePin, type AtlasRange, type AtlasView, type ObserverTile, type SavedAtlas, type TelemetryTile } from "./atlas";
 
 // The account document, as /me/atlas answers it. Times and ids follow the API contract.
 export interface ServerNodePin { kind: "node"; publicKey: string; id: string | null; name: string; observerId: string | null; tiles?: ObserverTile[]; telemetryTiles?: TelemetryTile[]; view?: AtlasView }
@@ -26,8 +26,9 @@ export const emptyAtlas = (): SavedAtlas => ({ version: 2, range: "24h", pins: [
 // without Telemetry tab support never stores `view: "telemetry"` or `telemetryTiles`, so with
 // `keepTelemetry` the previous local pin's two stay in this browser's copy. Likewise `keep7d`: a server
 // without 7d was sent 3d for a local 7d, so its 3d does not replace it. `keepPoller` does for
-// `view: "poller"` what `keepTelemetry` does for the Telemetry view.
-export function fromServer(doc: ServerAtlas, previous: SavedAtlas | null, known: ObserverKeys, keepTelemetry = false, keep7d = false, keepPoller = false): { atlas: SavedAtlas; keys: ObserverKeys } {
+// `view: "poller"` what `keepTelemetry` does for the Telemetry view. `keepSensors`: a server without the
+// sensor tiles was not sent a layout that names one, so the local layout stays where it sends none.
+export function fromServer(doc: ServerAtlas, previous: SavedAtlas | null, known: ObserverKeys, keepTelemetry = false, keep7d = false, keepPoller = false, keepSensors = false): { atlas: SavedAtlas; keys: ObserverKeys } {
   const nodeIds = new Map<string, string>();
   const before = new Map<string, NodePin>();
   const observerIds = new Map<string, string>();
@@ -45,7 +46,8 @@ export function fromServer(doc: ServerAtlas, previous: SavedAtlas | null, known:
       const publicKey = pin.publicKey.toLowerCase();
       if (pin.observerId) keys[pin.observerId] = publicKey;
       const local = before.get(publicKey);
-      const telemetryTiles = pin.telemetryTiles ?? (keepTelemetry ? local?.telemetryTiles : undefined);
+      const keepTiles = keepTelemetry || (keepSensors && local?.telemetryTiles?.some(isSensorTile));
+      const telemetryTiles = pin.telemetryTiles ?? (keepTiles ? local?.telemetryTiles : undefined);
       const kept = (keepTelemetry && local?.view === "telemetry") || (keepPoller && local?.view === "poller");
       const view = pin.view ?? (kept ? local!.view : undefined);
       return { kind: "node", id: pin.id ?? nodeIds.get(publicKey) ?? NO_NODE_ID, publicKey, name: pin.name, observerId: pin.observerId ?? undefined, ...tiles, ...(telemetryTiles && { telemetryTiles }), view };
@@ -63,13 +65,14 @@ export function fromServer(doc: ServerAtlas, previous: SavedAtlas | null, known:
 // `telemetry` is the server's `features.atlasTelemetry`. Without it the Telemetry tab's two fields stay
 // out of the body, which an older server would reject; a pin on that tab is sent as having no view.
 // `atlas7d` is `features.atlas7d`: without it a 7d range goes out as 3d. `poller` is
-// `features.atlasPoller`: without it a pin on the Poller tab is sent as having no view.
-export function toPut(saved: SavedAtlas, keys: ObserverKeys, baseRevision: number, telemetry = false, atlas7d = false, poller = false): PutAtlas {
+// `features.atlasPoller`: without it a pin on the Poller tab is sent as having no view. `sensors` is
+// `features.sensors`: without it tiles that name a sensor tile are left out, since the server knows none of them.
+export function toPut(saved: SavedAtlas, keys: ObserverKeys, baseRevision: number, telemetry = false, atlas7d = false, poller = false, sensors = false): PutAtlas {
   const pins = saved.pins.map((pin): PutPin => {
     const tiles = pin.tiles && { tiles: pin.tiles };
     if (pin.kind === "node") {
       const view = (telemetry || pin.view !== "telemetry") && (poller || pin.view !== "poller") ? pin.view : undefined;
-      return { kind: "node", publicKey: pin.publicKey, name: pin.name, ...tiles, ...(telemetry && pin.telemetryTiles && { telemetryTiles: pin.telemetryTiles }), ...(view && { view }) };
+      return { kind: "node", publicKey: pin.publicKey, name: pin.name, ...tiles, ...(telemetry && pin.telemetryTiles && (sensors || !pin.telemetryTiles.some(isSensorTile)) && { telemetryTiles: pin.telemetryTiles }), ...(view && { view }) };
     }
     const key = keys[pin.observerId];
     if (isPlaceholder(pin.observerId) && key) return { kind: "observer", observerPublicKey: key, name: pin.name, ...tiles };

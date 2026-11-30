@@ -127,3 +127,57 @@ describe("sparkValues", () => {
     expect(sparkValues(line.slice(1))).toHaveLength(DOT_LIMIT * 2 - 3);
   });
 });
+
+describe("summarizeTelemetry sensors", () => {
+  const ina = (channel: number, voltageV: number) => ({ channel, voltageV, currentA: 0.122, powerW: 1.061 });
+  it("leaves the sensor tiles empty for readings without sensors", () => {
+    const s = summarizeTelemetry(readings, "24h", now);
+    for (const tile of ["humidity", "pressure", "gas", "power", "current", "sensorVoltage"] as const) expect(s[tile]).toEqual({ latest: null, values: [], points: [] });
+    expect(s.sensorChannel).toEqual({});
+    expect(s.gasIsIndex).toBe(false);
+  });
+  it("reads each tile from the lowest channel that carries it", () => {
+    const s = summarizeTelemetry(data([
+      point(3, { sensors: [{ channel: 2, humidityPct: 40, pressureHpa: 1010, gasOhms: 48_000 }, ina(4, 12.1), ina(3, 8.7)] }),
+      point(2, {}),
+      point(1, { sensors: [{ channel: 2, humidityPct: 45.5, pressureHpa: 1013.2, gasOhms: 50_000 }, ina(3, 8.6)] }),
+    ]), "24h", now);
+    expect(s.humidity.values).toEqual([40, 45.5]);
+    expect(s.pressure.latest).toBe(1013.2);
+    expect(s.gas.values).toEqual([48, 50]);
+    expect(s.sensorVoltage.values).toEqual([8.7, 8.6]);
+    expect(s.power.latest).toBe(1.061);
+    expect(s.current.latest).toBe(0.122);
+    expect(s.sensorChannel).toEqual({ humidity: 2, pressure: 2, gas: 2, power: 3, current: 3, sensorVoltage: 3 });
+  });
+  it("shows the air quality index on the gas tile when the sensor sends one", () => {
+    const s = summarizeTelemetry(data([point(1, { sensors: [{ channel: 2, humidityPct: 45.5, pressureHpa: 1013.2, iaq: 50, iaqAccuracy: 3 }] })]), "24h", now);
+    expect(s.gasIsIndex).toBe(true);
+    expect(s.gas.latest).toBe(50);
+  });
+  it("lets the lowest gas channel decide between resistance and index", () => {
+    const s = summarizeTelemetry(data([point(1, { sensors: [{ channel: 2, gasOhms: 50_000 }, { channel: 3, iaq: 42, iaqAccuracy: 3 }] })]), "24h", now);
+    expect(s.gasIsIndex).toBe(false);
+    expect(s.gas.latest).toBe(50);
+    expect(s.sensorChannel.gas).toBe(2);
+  });
+  it("skips sensors that are not what the contract says", () => {
+    const odd = [{ sensors: {} }, { sensors: [null, "x", { humidityPct: 40 }, { channel: 2, humidityPct: "wet" }, { channel: 3, humidityPct: 41 }] }, { sensors: null }] as unknown as Partial<NodeTelemetryPoint>[];
+    const s = summarizeTelemetry(data(odd.map((extra, i) => point(3 - i, extra))), "24h", now);
+    expect(s.humidity.values).toEqual([41]);
+    expect(s.sensorChannel).toEqual({ humidity: 3 });
+  });
+  it("carries the air quality sensor's newest calibration status, and none for a resistance", () => {
+    const iaq = (hoursAgo: number, iaqAccuracy: number) => point(hoursAgo, { sensors: [{ channel: 2, iaq: 100, iaqAccuracy }] });
+    expect(summarizeTelemetry(data([iaq(3, 0), iaq(2, 1), point(1, {})]), "24h", now).gasAccuracy).toBe(1);
+    expect(summarizeTelemetry(data([iaq(2, 2), iaq(1, 3)]), "24h", now).gasAccuracy).toBe(3);
+    expect(summarizeTelemetry(data([point(1, { sensors: [{ channel: 2, gasOhms: 50_000 }] })]), "24h", now).gasAccuracy).toBeNull();
+    expect(summarizeTelemetry(readings, "24h", now).gasAccuracy).toBeNull();
+  });
+  it("shows the index when one channel sent a resistance earlier in the window and an index since", () => {
+    const s = summarizeTelemetry(data([point(3, { sensors: [{ channel: 2, gasOhms: 50_000 }] }), point(1, { sensors: [{ channel: 2, iaq: 42, iaqAccuracy: 2 }] })]), "24h", now);
+    expect(s.gasIsIndex).toBe(true);
+    expect(s.gas.values).toEqual([42]);
+    expect(s.gasAccuracy).toBe(2);
+  });
+});

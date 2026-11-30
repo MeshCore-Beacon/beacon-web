@@ -81,6 +81,17 @@ describe("toPut", () => {
 
   it("sends 7d only to a server that has it, and 3d otherwise", () => {
     expect(toPut(local([node(1)], "7d"), {}, 1, false, true).range).toBe("7d");
+    // What such a server answers has no tiles for that pin: the local layout stays, and only that one.
+    const answer = doc([{ kind: "node", publicKey: key(1), id: uuid(1), name: "A", observerId: null }, { kind: "node", publicKey: key(2), id: uuid(2), name: "B", observerId: null }]);
+    const local2 = local([node(1, { telemetryTiles: ["humidity", "battery", "noise", "uptime"] }), node(2, { telemetryTiles: ["noise", "battery", "uptime", "airtime"] })]);
+    const kept = fromServer(answer, local2, {}, false, false, false, true).atlas.pins as { telemetryTiles?: string[] }[];
+    expect(kept.map((p) => p.telemetryTiles)).toEqual([["humidity", "battery", "noise", "uptime"], undefined]);
+    const reset = fromServer(answer, local2, {}, false, false, false, false).atlas.pins as { telemetryTiles?: string[] }[];
+    expect(reset.map((p) => p.telemetryTiles)).toEqual([undefined, undefined]);
+    // Sensor tiles go out only to a server that knows them; the other tiles are not held back.
+    const sensorPin = local([node(1, { telemetryTiles: ["humidity", "battery", "noise", "uptime"] }), node(2, { telemetryTiles: ["noise", "battery", "uptime", "airtime"] })]);
+    expect(toPut(sensorPin, {}, 1, true, true, true, true).pins.map((p) => (p as { telemetryTiles?: string[] }).telemetryTiles)).toEqual([["humidity", "battery", "noise", "uptime"], ["noise", "battery", "uptime", "airtime"]]);
+    expect(toPut(sensorPin, {}, 1, true, true, true, false).pins.map((p) => (p as { telemetryTiles?: string[] }).telemetryTiles)).toEqual([undefined, ["noise", "battery", "uptime", "airtime"]]);
     expect(toPut(local([node(1)], "7d"), {}, 1, false, false).range).toBe("3d");
     expect(toPut(local([node(1)], "7d"), {}, 1).range).toBe("3d");
   });

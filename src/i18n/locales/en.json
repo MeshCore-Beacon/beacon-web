@@ -321,6 +321,7 @@
         "noEvidence": "No adverts heard from it",
         "noClaim": "This radio has no polling claim.",
         "noTargets": "It polls no repeaters yet.",
+        "readingsUnit": "readings",
         "localNote": "Local mode. This observer reports no claim, so slots and login state are not known.",
         "loadFailed": "Could not load the poller."
       },
@@ -328,6 +329,8 @@
         "tag": "Foreign",
         "info": "These readings come from an observer this site doesn't manage. Its owner may have set it to check this repeater themselves, or it may be managed by other software. The readings reached us over a shared network, so we show them, but this site doesn't control when that observer checks the repeater.",
         "alsoReportedBy": "Also reported by",
+        "reportedBy": "Reported by",
+        "claimStale": "no current claim",
         "alsoChecked": "Also checked by an outside observer",
         "follows": "follows {{host}}",
         "readingsOnly": "sends readings only",
@@ -416,6 +419,22 @@
       "carpeater": "CARpeater",
       "carpeaterHint": "Mobile repeater in a vehicle: its position moves.",
       "telemetry": {
+        "calibrating": "Calibrating ({{n}}/3)",
+        "calibrated": "Calibrated (3/3)",
+        "accuracyHelp": "The sensor calibrates itself over hours to days and reports how far it has got, from 0 to 3. Below 3 the air quality index is an estimate and can still change a lot.",
+        "channel": "Channel {{n}}",
+        "sensors": {
+          "humidity": "Humidity (%)",
+          "pressure": "Pressure (hPa)",
+          "gas": "Gas (kΩ)",
+          "airQuality": "Air quality (IAQ)",
+          "sensorVoltage": "Sensor voltage (V)",
+          "current": "Current (A)",
+          "power": "Power (W)",
+          "distance": "Distance (m)",
+          "moisture": "Moisture (%)",
+          "light": "Light (lux)"
+        },
         "title": "Telemetry",
         "range": "Telemetry range",
         "battery": "Battery (V)",
@@ -1237,6 +1256,13 @@
       "pinViewHelp": "Make this the tab the card opens on",
       "viewPinned": "The card opens on this tab",
       "telemetry": {
+        "humidity": "Humidity",
+        "pressure": "Pressure",
+        "gas": "Gas",
+        "airQuality": "Air quality",
+        "power": "Power",
+        "current": "Current",
+        "sensorVoltage": "Sensor voltage",
         "temperature": "Temperature",
         "packets": "Packets",
         "signal": "Signal",
@@ -1461,6 +1487,7 @@
         "firing_other": "Alerting: {{count}} alerts",
         "turnOn": "Alert: {{name}}",
         "backOnlineHint": "Turn on {{name}} first.",
+        "goneQuietHint": "Short windows can false-alarm on radios that are only heard through their adverts.",
         "voltsPerDay": "{{volts}} V per day",
         "hours_one": "{{count}} hour",
         "hours_other": "{{count}} hours",
@@ -1487,6 +1514,7 @@
         "kinds": {
           "gone_quiet": { "name": "Gone quiet", "when": "When the radio has not been heard for this long." },
           "back_online": { "name": "Back online", "when": "When the radio is heard again after it went quiet." },
+          "telemetry_stopped": { "name": "Telemetry stopped", "when": "When no telemetry has arrived for this long." },
           "battery_low": { "name": "Battery low", "when": "When the battery stays below this voltage." },
           "battery_falling": { "name": "Battery falling", "when": "When the battery drops faster than this in a day." },
           "rebooted": { "name": "Rebooted", "when": "When the radio restarts." },
@@ -1498,7 +1526,7 @@
         "reason": {
           "observerNoData": "This observer does not report {{what}}.",
           "repeatersOnly": "Only repeaters report {{what}}.",
-          "notPolled": "Beacon is not polling this repeater. Request telemetry for it first.",
+          "notPolled": "No telemetry is arriving for this repeater. Request telemetry for it first.",
           "noData": "This repeater does not report {{what}}.",
           "observerNoClock": "Observers have no clock drift value.",
           "clockRepeatersOnly": "Only repeaters and room servers report their clock.",
@@ -1509,7 +1537,8 @@
           "battery": "a battery level",
           "uptime": "its uptime",
           "temperature": "a temperature",
-          "noise": "a noise floor"
+          "noise": "a noise floor",
+          "telemetry": "telemetry"
         },
         "errors": {
           "battery_low": "Enter a voltage between 2.50 and 5.00.",

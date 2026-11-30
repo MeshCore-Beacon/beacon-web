@@ -717,8 +717,36 @@ describe("AtlasCard", () => {
       client.clear();
       vi.mocked(api.getNodeTelemetry).mockResolvedValue({ ...week, foreign: "all" } as never);
       mount({ view: "telemetry" });
-      expect(await screen.findByText("Foreign source")).toBeInTheDocument();
+      const tag = await screen.findByText("Foreign source");
       expect(screen.getByText("4.23V")).toBeInTheDocument();
+      // It sits in the bottom row with the polling line, under the tiles, and that row has one info tip.
+      const row = tag.closest("[data-card-footer]") as HTMLElement;
+      expect(row).not.toBeNull();
+      expect(within(row).getAllByRole("button")).toHaveLength(1);
+      expect(within(row).getByRole("button")).toHaveTextContent(/observer this site doesn't manage/);
+      // Nobody here polls it, and the tag says who does: the row does not also call it not polled.
+      expect(within(row).queryByText("Not polled")).toBeNull();
+      expect(within(row).getByRole("button")).not.toHaveTextContent(/Not being polled/);
+    });
+
+    it("lets the source tag stand in for Not polled when nobody here polls the repeater", async () => {
+      vi.mocked(api.getNodePolling).mockResolvedValue(polling({ poller: null }));
+      const { unmount } = mount({ view: "telemetry" });
+      await screen.findByText("4.23V");
+      const plain = screen.getByText("Not polled").closest("[data-card-footer]") as HTMLElement;
+      // Polled or not, the row says when the last reading was.
+      expect(within(plain).getByText("Last reading")).toBeInTheDocument();
+      expect(plain.textContent).toMatch(/Last reading · .*ago/);
+      unmount();
+      client.clear();
+      vi.mocked(api.getNodeTelemetry).mockResolvedValue({ ...week, foreign: "all" } as never);
+      mount({ view: "telemetry" });
+      const row = (await screen.findByText("Foreign source")).closest("[data-card-footer]") as HTMLElement;
+      expect(within(row).queryByText("Not polled")).toBeNull();
+      expect(within(row).getByRole("button")).not.toHaveTextContent(/Not being polled/);
+      expect(within(row).getByRole("button")).toHaveTextContent(/observer this site doesn't manage/);
+      expect(within(row).getByText("Last reading")).toBeInTheDocument();
+      expect(row.textContent).toMatch(/Last reading · .*ago/);
     });
 
     it("draws two readings as dots, not a line", async () => {
@@ -771,6 +799,30 @@ describe("AtlasCard", () => {
       fireEvent.click(screen.getByRole("button", { name: "Change tile: Battery" }));
       fireEvent.click(screen.getByRole("option", { name: "Temperature" }));
       expect(handlers.onTelemetryTilesChange).toHaveBeenCalledWith(["temperature", "noise", "uptime", "airtime"]);
+    });
+
+    it("names the gas tile for the air quality index it shows, with a calibration chip that explains itself and no channel caption", async () => {
+      const bme = (iaqAccuracy: number) => ({ ...week, points: week.points.map((p) => ({ ...p, sensors: [{ channel: 2, humidityPct: 21.5, pressureHpa: 984.3, iaq: 138, iaqAccuracy }] })) });
+      vi.mocked(api.getNodeTelemetry).mockResolvedValue(bme(1) as never);
+      const tiles = { pin: { ...pin, telemetryTiles: ["gas", "humidity", "pressure", "battery"] }, view: "telemetry" as const };
+      const { unmount } = mount(tiles);
+      expect(await screen.findByText("IAQ 138")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Change tile: Air quality" })).toBeInTheDocument();
+      const chip = screen.getByText("1/3");
+      expect(chip).toHaveAttribute("data-accuracy", "1");
+      expect(chip.closest(".flex-wrap")!.firstElementChild).toHaveTextContent("Air quality");
+      expect(chip.className).toContain("text-warn");
+      expect(screen.queryByText(/Channel 2/)).toBeNull();
+      fireEvent.mouseEnter(chip.parentElement!);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(/Calibrating \(1\/3\).*calibrates itself over hours to days/);
+      fireEvent.mouseLeave(chip.parentElement!);
+      expect(screen.getByText("21.5%")).toBeInTheDocument();
+      expect(screen.getByText("984.3 hPa")).toBeInTheDocument();
+      unmount();
+      client.clear();
+      vi.mocked(api.getNodeTelemetry).mockResolvedValue(bme(3) as never);
+      mount(tiles);
+      expect((await screen.findByText("3/3")).className).toContain("text-green");
     });
 
     it("shows packets, signal and errors per the readings", async () => {

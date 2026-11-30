@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { isNotFound } from "../../api/client";
@@ -21,7 +21,7 @@ import { usePacketDetail } from "../packets/usePacketDetail";
 import { Card, StatCard } from "../stats/cards";
 import { useChartColors } from "../stats/chartTheme";
 import { average } from "../stats/signal";
-import { DEFAULT_TELEMETRY_TILES, DEFAULT_TILES, OBSERVER_TILES, TELEMETRY_TILES, resolveObserverNode, type AtlasPin, type AtlasSample, type AtlasRange, type AtlasView, type ObserverTile, type TelemetryTile } from "./atlas";
+import { DEFAULT_TELEMETRY_TILES, DEFAULT_TILES, OBSERVER_TILES, TELEMETRY_TILES, isSensorTile, resolveObserverNode, type AtlasPin, type AtlasSample, type AtlasRange, type AtlasView, type ObserverTile, type TelemetryTile } from "./atlas";
 import { AtlasAlertBell } from "./AtlasAlerts";
 import { TilePicker } from "./TilePicker";
 import { PollerTiles } from "./PollerTiles";
@@ -29,11 +29,13 @@ import { ATLAS_REFRESH_MS, useAtlasNode, useAtlasReadings, useAtlasTelemetry, us
 import { DOT_LIMIT, sparkValues } from "./telemetry-sample";
 import type { ObserverSample, PayloadShare } from "./observer-sample";
 import { TileGraph } from "./TileGraph";
-import { NODE_METRICS, OBSERVER_METRICS, percent, perHour, readingPoints, shortUptime, slotPoints, telemetryMetrics, type NodeTile } from "./tile-graph";
+import { AIR_QUALITY, NODE_METRICS, OBSERVER_METRICS, percent, perHour, readingPoints, shortUptime, slotPoints, telemetryMetrics, type NodeTile } from "./tile-graph";
+import { AccuracyChip } from "../nodes/AccuracyChip";
 import { useAtlasObserver } from "./useAtlasObserver";
 import type { CardHandleProps } from "./useCardDrag";
 import { ViewTabs } from "./ViewTabs";
 import { TelemetrySourceTag } from "../nodes/ForeignObserver";
+import { telemetrySourceInfo } from "../nodes/telemetrySourceInfo";
 import { allLocal } from "../nodes/poller-seats";
 import { PollerClaimTags } from "../nodes/NodePollerSection";
 
@@ -86,6 +88,12 @@ const TELEMETRY_LABEL: Record<TelemetryTile, string> = {
   packets: "atlas.telemetry.packets",
   signal: "atlas.telemetry.signal",
   errors: "atlas.telemetry.errors",
+  humidity: "atlas.telemetry.humidity",
+  pressure: "atlas.telemetry.pressure",
+  gas: "atlas.telemetry.gas",
+  power: "atlas.telemetry.power",
+  current: "atlas.telemetry.current",
+  sensorVoltage: "atlas.telemetry.sensorVoltage",
 };
 // Accents belong to the slot, so a card keeps its colours whatever its tiles show.
 const SLOT_ACCENT = [0, 3, 2, 1];
@@ -410,24 +418,29 @@ export function AtlasCard({
   const [graph, setGraph] = useState<GraphTile | null>(null);
   const sparkButton = (label: string, tile: GraphTile) => ({ onSparkClick: () => setGraph(tile), sparkLabel: t("atlas.graph.open", { name: label }) });
   const observerSample = obs.sample;
+  const gasIsIndex = telSample.gasIsIndex;
+  const telemetryLabel = useCallback((id: TelemetryTile) => (id === "gas" && gasIsIndex ? "atlas.telemetry.airQuality" : TELEMETRY_LABEL[id]), [gasIsIndex]);
+  const telemetrySpec = useCallback((id: TelemetryTile) => (id === "gas" && gasIsIndex ? AIR_QUALITY : telMetrics[id]), [gasIsIndex, telMetrics]);
   // Memoized so the open graph is redrawn when the data changes, not on every render of the card.
   const graphed = useMemo(() => {
     if (!graph) return null;
     if (graph.kind === "node") return { metric: t(NODE_LABEL[graph.id]), spec: NODE_METRICS[graph.id], points: slotPoints(nodeHourly(sample)[graph.id], range, now) };
     if (graph.kind === "observer") return { metric: t(TILE_LABEL[graph.id]), spec: OBSERVER_METRICS[graph.id], points: slotPoints(observerHourly(observerSample)[graph.id], range, now) };
-    return { metric: t(TELEMETRY_LABEL[graph.id]), spec: telMetrics[graph.id], points: readingPoints(telSample[graph.id].points, telSample.bucketMs) };
-  }, [graph, sample, observerSample, telSample, telMetrics, range, now, t]);
-  const freeTelemetry = TELEMETRY_TILES.filter((id) => !telemetryTiles.includes(id) && (id !== "temperature" || telSample.temperature.values.length > 0))
-    .map((id) => ({ value: id, label: t(TELEMETRY_LABEL[id]) }));
+    return { metric: t(telemetryLabel(graph.id)), spec: telemetrySpec(graph.id), points: readingPoints(telSample[graph.id].points, telSample.bucketMs) };
+  }, [graph, sample, observerSample, telSample, telemetryLabel, telemetrySpec, range, now, t]);
+  // A tile whose value this repeater never sends is not offered: temperature, and each sensor tile.
+  const offered = (id: TelemetryTile) => (id !== "temperature" && !isSensorTile(id)) || telSample[id].values.length > 0;
+  const freeTelemetry = TELEMETRY_TILES.filter((id) => !telemetryTiles.includes(id) && offered(id))
+    .map((id) => ({ value: id, label: t(telemetryLabel(id)) }));
   const telemetryTile = (id: TelemetryTile, slot: number) => {
     const accent = c.series[SLOT_ACCENT[slot]!]!;
     const common = {
       compact: true,
       accent,
-      ...sparkButton(t(TELEMETRY_LABEL[id]), { kind: "telemetry", id, color: accent }),
+      ...sparkButton(t(telemetryLabel(id)), { kind: "telemetry", id, color: accent }),
       label: (
         <TilePicker
-          label={t(TELEMETRY_LABEL[id])}
+          label={t(telemetryLabel(id))}
           options={freeTelemetry}
           up={slot >= 2}
           onPick={(next) => onTelemetryTilesChange(telemetryTiles.map((old, i) => (i === slot ? (next as TelemetryTile) : old)))}
@@ -440,7 +453,7 @@ export function AtlasCard({
     const tile = (
       series: { latest: number | null; values: number[] },
       format: (v: number) => string,
-      options: { peak?: boolean; sublabel?: string | null; counter?: boolean; title?: (v: number) => string } = {},
+      options: { peak?: boolean; sublabel?: ReactNode; counter?: boolean; title?: (v: number) => string } = {},
     ) => (
       <StatCard
         {...common}
@@ -468,6 +481,8 @@ export function AtlasCard({
         return tile(s.signal, m.signal.format, { sublabel: s.rssi !== null ? `${Math.round(s.rssi)} dBm` : null });
       case "errors":
         return tile(s.errors, m.errors.format, { peak: true, counter: true });
+      case "humidity": case "pressure": case "gas": case "power": case "current": case "sensorVoltage":
+        return tile(s[id], telemetrySpec(id).format, { sublabel: id === "gas" && s.gasAccuracy !== null ? <AccuracyChip accuracy={s.gasAccuracy} compact /> : null });
     }
   };
   // polled only says a reading was ever stored; an assigned poller is what means it is polled now.
@@ -475,6 +490,11 @@ export function AtlasCard({
   const lastReading = tab.polling?.latestReadingAt ?? telSample.latestAt;
   const pollerName = tab.polling?.poller?.name;
   const pollState = !tab.polling ? null : polledNow ? (pollerName ? t("atlas.telemetry.polledBy", { name: pollerName }) : t("atlas.telemetry.polled")) : t("atlas.telemetry.notPolled");
+  // The footer always says when the last reading was. Readings from an observer this server does not manage are
+  // tagged there, and with nobody here polling the tag stands in for "Not polled": the repeater is polled, only
+  // not by this server.
+  const outsideSource = tel.foreign === "all" || tel.foreign === "some";
+  const localSource = allLocal(tab.polling?.foreign);
   const windowLabel = obs.sample.partial ? t("atlas.observerPartialCoverage") : t(`atlas.ranges.${range}`);
   const observerTile = (id: ObserverTile, slot: number) => {
     const sample = obs.sample;
@@ -652,15 +672,19 @@ export function AtlasCard({
       )}
       {view === "telemetry" && node && (
         <div ref={body} className="flex flex-1 flex-col gap-3">
-          {(tel.foreign === "all" || tel.foreign === "some") && <div data-telemetry-source className="flex"><TelemetrySourceTag foreign={tel.foreign} local={allLocal(tab.polling?.foreign)} /></div>}
           <div className="grid flex-1 grid-cols-2 gap-3">{telemetryTiles.map((id, slot) => <Fragment key={id}>{telemetryTile(id, slot)}</Fragment>)}</div>
           {footer(
-            tab.polling
-              ? lead(polledNow, t(polledNow ? "atlas.telemetry.polledShort" : "atlas.telemetry.notPolledShort"), polledNow ? lastReading : null)
-              : lastReading != null && lead(null, t("atlas.telemetry.lastReading"), lastReading),
-            polledNow && pollerName ? t("atlas.telemetry.byPoller", { name: pollerName }) : "",
+            <>
+              {polledNow
+                ? lead(true, t("atlas.telemetry.polledShort"), lastReading)
+                : lastReading != null
+                  ? lead(tab.polling && !outsideSource ? false : null, t("atlas.telemetry.lastReading"), lastReading)
+                  : tab.polling && !outsideSource && lead(false, t("atlas.telemetry.notPolledShort"), null)}
+              {outsideSource && <span data-telemetry-source className="flex shrink-0"><TelemetrySourceTag bare foreign={tel.foreign} local={localSource} /></span>}
+            </>,
+            polledNow ? (pollerName ? t("atlas.telemetry.byPoller", { name: pollerName }) : "") : tab.polling && !outsideSource && lastReading != null ? t("atlas.telemetry.notPolledShort") : "",
             tel,
-            [pollState, lastReading != null && `${t("atlas.telemetry.lastReading")} ${formatAbsolute(lastReading)}`, t("atlas.telemetry.help")],
+            [(polledNow || !outsideSource) && pollState, outsideSource && t(telemetrySourceInfo(localSource)), lastReading != null && `${t("atlas.telemetry.lastReading")} ${formatAbsolute(lastReading)}`, t("atlas.telemetry.help")],
           )}
         </div>
       )}

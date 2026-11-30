@@ -14,7 +14,7 @@ const KEYS: Record<string, string> = {
 };
 const NEEDS_WHAT = new Set(["observer_no_data", "repeaters_only", "no_data"]);
 const WHAT: Record<string, string> = {
-  battery_low: "battery", battery_falling: "battery", rebooted: "uptime", temperature: "temperature", noise_high: "noise",
+  telemetry_stopped: "telemetry", battery_low: "battery", battery_falling: "battery", rebooted: "uptime", temperature: "temperature", noise_high: "noise",
 };
 
 // A reason in the user's language, by its code. No code (an older server) or one this build does not know shows the

@@ -48,15 +48,22 @@ export function PollerClaimTags({ data, className = "" }: { data: NodePoller; cl
   );
 }
 
-// A local-mode observer has no seats. An older server lists no repeaters for it either.
-export function LocalPollerSummary({ data }: { data: NodePoller }) {
+// A local-mode observer has no seats, so its reading count leads where a claim's slot count does.
+// An older server lists no repeaters for it either. `tags` sit at the right of the count.
+export function LocalPollerSummary({ data, tags }: { data: NodePoller; tags?: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-0.5 font-mono text-[13px]">
-      <span><span className="text-text-dim">{t("nodeDetail.pollerView.readings24h")}</span> <span className="text-text-normal">{formatCount(data.foreignReadings24h ?? 0)}</span></span>
-      <span data-local-note className="text-text-dim">{t("nodeDetail.pollerView.localNote")}</span>
-      {data.targets.length === 0 && <span className="text-text-dim">{t("nodeDetail.foreignObserver.noClaim")}</span>}
-    </div>
+    <>
+      <div className="mb-2 flex items-baseline gap-2 font-mono">
+        <span className="text-xl font-semibold text-text-bright">{formatCount(data.foreignReadings24h ?? 0)}</span>
+        <span className="text-[13px] text-text-muted">{t("nodeDetail.pollerView.readingsUnit")}</span>
+        {tags && <span className="ml-auto self-center">{tags}</span>}
+      </div>
+      <div className="flex flex-col gap-0.5 font-mono text-[13px]">
+        <span data-local-note className="text-text-dim">{t("nodeDetail.pollerView.localNote")}</span>
+        {data.targets.length === 0 && <span className="text-text-dim">{t("nodeDetail.foreignObserver.noClaim")}</span>}
+      </div>
+    </>
   );
 }
 
@@ -239,8 +246,7 @@ export function NodePollerSection({ nodeId, onViewNode }: { nodeId: string; onVi
     return <>
       {stale}
       <Section title={t("nodeDetail.pollerView.readings24h")}>
-        <PollerClaimTags data={data} className="mb-2 justify-end" />
-        <LocalPollerSummary data={data} />
+        <LocalPollerSummary data={data} tags={<PollerClaimTags data={data} />} />
       </Section>
       {data.targets.length > 0 && (
         <Section title={t("nodeDetail.pollerView.targets")}>

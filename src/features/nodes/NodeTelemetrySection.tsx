@@ -7,7 +7,9 @@ import { Timestamp } from "../../components/Timestamp";
 import { ChartCard } from "../stats/cards";
 import { useChartColors } from "../stats/chartTheme";
 import { Segmented } from "../stats/Segmented";
-import { buildNodeCharts } from "./nodeTelemetryOptions";
+import { SENSOR_CHARTS, buildNodeCharts } from "./nodeTelemetryOptions";
+import { accuracyText } from "./accuracyText";
+import { AccuracyChip } from "./AccuracyChip";
 import { hasNodeTelemetry } from "./telemetry";
 import { useNodePolling, useNodeTelemetry, type NodeTelemetryRange } from "./useNodeTelemetry";
 import type { Node, NodeTelemetry } from "./types";
@@ -45,11 +47,18 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
           battery: t("nodeDetail.telemetry.battery"),
           temperature: t("nodeDetail.telemetry.temperature", { unit: tempSymbol(tempUnit) }),
           noise: t("nodeDetail.telemetry.noise"),
+          channel: (n) => t("nodeDetail.telemetry.channel", { n }),
+          accuracy: (n) => accuracyText(t, n),
         }, tempUnit)
       : {}),
     [source, colors, t, tempUnit],
   );
-  const drawn = Object.values(charts).some(Boolean);
+  const sensorCards = SENSOR_CHARTS.flatMap((id) => {
+    const option = charts.sensors?.[id];
+    const chip = id === "airQuality" && charts.airQualityAccuracy !== undefined ? <AccuracyChip accuracy={charts.airQualityAccuracy} /> : undefined;
+    return option ? [{ id, title: t(`nodeDetail.telemetry.sensors.${id}`), option, chip }] : [];
+  });
+  const drawn = sensorCards.length > 0 || [charts.battery, charts.temperature, charts.noise, charts.airtime].some(Boolean);
   if (hasData && drawn && data !== shown) setShown(data!);
   const seenData = shown !== null;
 
@@ -73,7 +82,7 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
 
   const poller = polling.data?.poller ?? null;
   const foreign = polling.data?.foreign ?? [];
-  const foreignBlock = <AlsoReportedBy foreign={foreign} onView={onViewObserver && ((id) => onViewObserver(id, "poller"))} />;
+  const foreignBlock = <AlsoReportedBy foreign={foreign} also={!!poller} onView={onViewObserver && ((id) => onViewObserver(id, "poller"))} />;
   if (!hasData && !poller && foreign.length === 0 && !seenData) return bare;
 
   const polled = !!(data?.polled || polling.data?.polled || seenData);
@@ -89,7 +98,7 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
 
   const standbys = polling.data?.standbys.length ?? 0;
   const latest = polling.data?.latestReadingAt;
-  const cards: [string, keyof typeof charts, string][] = [
+  const cards: [string, "battery" | "temperature" | "noise" | "airtime", string][] = [
     ["battery", "battery", t("nodeDetail.telemetry.battery")],
     ["temperature", "temperature", t("nodeDetail.telemetry.temperature", { unit: tempSymbol(tempUnit) })],
     ["noise", "noise", t("nodeDetail.telemetry.noise")],
@@ -113,6 +122,7 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
             const option = charts[key];
             return option ? <ChartCard key={id} title={title} height={CHART_HEIGHT} option={option} /> : null;
           })}
+          {sensorCards.map(({ id, title, option, chip }) => <ChartCard key={id} title={title} right={chip} height={CHART_HEIGHT} option={option} />)}
         </div>
       ) : (
         <div className="mt-2 font-mono text-[13px] text-text-dim">

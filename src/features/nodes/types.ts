@@ -172,6 +172,25 @@ export interface NodeTelemetryPoint {
   packetsSent?: number;
   receiveErrors?: number;
   counterSpanSecs?: number; // seconds the counter increments cover; divide by this, not the bucket length
+  sensors?: NodeSensor[]; // per-channel averages, lowest channel first; absent when the bucket had none
+}
+
+// One sensor channel of a repeater. Channel 1 is its own board, added sensors take 2 and up; the firmware
+// names none of them, so a channel is known by what it carries.
+export interface NodeSensor {
+  channel: number;
+  temperatureC?: number;
+  humidityPct?: number;
+  pressureHpa?: number;
+  gasOhms?: number; // raw gas resistance, or
+  iaq?: number; // an air quality index (0 to 500) with its accuracy, 0 to 3
+  iaqAccuracy?: number;
+  voltageV?: number;
+  currentA?: number;
+  powerW?: number; // voltage times current
+  distanceM?: number;
+  percent?: number;
+  luminosityLux?: number;
 }
 
 export type NodeTelemetryRange = "24h" | "72h" | "168h" | "720h";
@@ -188,13 +207,15 @@ export interface NodeTelemetry {
 // How many of the charted readings came from observers this server does not manage.
 export type TelemetryForeign = "none" | "some" | "all";
 
-// An observer this server does not manage that checks the node. claimed is false for one in local mode, which only sends readings.
+// An observer this server does not manage that checks the node. claimed is false when its claim is stale or names
+// other repeaters. local, from server 2.3.4, is true when it has no claim at all and only sends readings.
 export interface NodePollingForeign {
   observerId: string;
   name: string;
   pollHost: string | null;
   signed: boolean;
   claimed: boolean;
+  local?: boolean;
   latestReadingAt: number | null; // epoch ms
 }
 

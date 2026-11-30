@@ -292,7 +292,7 @@ export function AtlasPage({ active = true, ...actions }: AtlasActions & { active
         </span>
       </div>
       <div className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-3.5 p-4">
+        <div className="flex w-full min-w-0 flex-col gap-3.5 p-4">
           {pendingImport && (
             <div role="alertdialog" aria-label={t("atlas.importTitle")} className="flex flex-wrap items-center gap-2 rounded-lg border border-warn/30 bg-warn/7 px-3.5 py-2.5 font-mono text-xs text-text-normal">
               <span className="min-w-0 flex-1">
@@ -391,7 +391,7 @@ export function AtlasPage({ active = true, ...actions }: AtlasActions & { active
           {saved.pins.length === 0 ? (
             <EmptyState title={t("atlas.emptyTitle")} subtitle={t("atlas.emptyDescription", { limit: limit })} />
           ) : (
-            <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3.5 grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))]">
               {saved.pins.map((pin, index) => (
                 <div key={pinKey(pin)} data-atlas-card {...cardProps(index)}>
                   <AtlasCard
