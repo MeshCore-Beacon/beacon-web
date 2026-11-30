@@ -335,6 +335,8 @@
         "tag": "Externe",
         "info": "Ces mesures viennent d’un observateur que ce site ne gère pas. Son propriétaire l’a peut-être réglé pour vérifier ce répéteur lui-même, ou il est peut-être géré par un autre logiciel. Les mesures nous sont parvenues par un réseau partagé, alors nous les affichons, mais ce site ne décide pas quand cet observateur vérifie le répéteur.",
         "alsoReportedBy": "Aussi signalé par",
+        "reportedBy": "Signalé par",
+        "claimStale": "aucune déclaration en cours",
         "alsoChecked": "Aussi vérifié par un observateur externe",
         "follows": "suit {{host}}",
         "readingsOnly": "envoie seulement des mesures",

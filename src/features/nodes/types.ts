@@ -188,13 +188,15 @@ export interface NodeTelemetry {
 // How many of the charted readings came from observers this server does not manage.
 export type TelemetryForeign = "none" | "some" | "all";
 
-// An observer this server does not manage that checks the node. claimed is false for one in local mode, which only sends readings.
+// An observer this server does not manage that checks the node. claimed is false when its claim is stale or names
+// other repeaters. local, from server 2.3.4, is true when it has no claim at all and only sends readings.
 export interface NodePollingForeign {
   observerId: string;
   name: string;
   pollHost: string | null;
   signed: boolean;
   claimed: boolean;
+  local?: boolean;
   latestReadingAt: number | null; // epoch ms
 }
 

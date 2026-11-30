@@ -329,6 +329,8 @@
         "tag": "Foreign",
         "info": "These readings come from an observer this site doesn't manage. Its owner may have set it to check this repeater themselves, or it may be managed by other software. The readings reached us over a shared network, so we show them, but this site doesn't control when that observer checks the repeater.",
         "alsoReportedBy": "Also reported by",
+        "reportedBy": "Reported by",
+        "claimStale": "no current claim",
         "alsoChecked": "Also checked by an outside observer",
         "follows": "follows {{host}}",
         "readingsOnly": "sends readings only",

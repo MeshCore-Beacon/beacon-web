@@ -73,7 +73,7 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
 
   const poller = polling.data?.poller ?? null;
   const foreign = polling.data?.foreign ?? [];
-  const foreignBlock = <AlsoReportedBy foreign={foreign} onView={onViewObserver && ((id) => onViewObserver(id, "poller"))} />;
+  const foreignBlock = <AlsoReportedBy foreign={foreign} also={!!poller} onView={onViewObserver && ((id) => onViewObserver(id, "poller"))} />;
   if (!hasData && !poller && foreign.length === 0 && !seenData) return bare;
 
   const polled = !!(data?.polled || polling.data?.polled || seenData);

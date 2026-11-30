@@ -56,12 +56,13 @@ export function SignedChip() {
 }
 
 // The node panel's "Also reported by" group. Each entry opens that observer on its Poller view.
-export function AlsoReportedBy({ foreign, onView }: { foreign: NodePollingForeign[]; onView?: (observerId: string) => void }) {
+// `also` is false when no poller of this server checks the node, so these are its only sources.
+export function AlsoReportedBy({ foreign, onView, also = true }: { foreign: NodePollingForeign[]; onView?: (observerId: string) => void; also?: boolean }) {
   const { t } = useTranslation();
   if (foreign.length === 0) return null;
   return (
     <div data-also-reported className="mt-2 border-t border-border-subtle pt-2">
-      <div className="mb-1 font-mono text-[10px] tracking-wider text-text-dim uppercase">{t("nodeDetail.foreignObserver.alsoReportedBy")}</div>
+      <div className="mb-1 font-mono text-[10px] tracking-wider text-text-dim uppercase">{t(also ? "nodeDetail.foreignObserver.alsoReportedBy" : "nodeDetail.foreignObserver.reportedBy")}</div>
       <ul className="flex flex-col gap-1">
         {foreign.map((f) => (
           <li key={f.observerId} data-foreign-observer className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-text-muted">
@@ -70,10 +71,10 @@ export function AlsoReportedBy({ foreign, onView }: { foreign: NodePollingForeig
             ) : (
               <span className="text-text-normal"><EmojiText text={f.name} /></span>
             )}
-            {f.claimed === false ? <LocalObserverTag source /> : <ForeignObserverTag />}
+            {f.local === true ? <LocalObserverTag source /> : <ForeignObserverTag />}
             {f.signed && <SignedChip />}
             {f.pollHost && <span className="text-text-dim">{t("nodeDetail.foreignObserver.follows", { host: f.pollHost })}</span>}
-            {!f.claimed && <span className="text-text-dim">{t("nodeDetail.foreignObserver.readingsOnly")}</span>}
+            {!f.claimed && <span className="text-text-dim">{t(f.local === false ? "nodeDetail.foreignObserver.claimStale" : "nodeDetail.foreignObserver.readingsOnly")}</span>}
             {f.latestReadingAt != null && <Timestamp value={f.latestReadingAt} className="ml-auto text-text-dim" />}
           </li>
         ))}

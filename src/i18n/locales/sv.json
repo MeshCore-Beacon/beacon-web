@@ -329,6 +329,8 @@
         "tag": "Extern",
         "info": "Mätvärdena kommer från en observatör som den här webbplatsen inte hanterar. Dess ägare kan ha ställt in den att kontrollera repeatern själv, eller så hanteras den av annan programvara. Mätvärdena nådde oss över ett delat nätverk, så vi visar dem, men den här webbplatsen styr inte när observatören kontrollerar repeatern.",
         "alsoReportedBy": "Rapporteras även av",
+        "reportedBy": "Rapporteras av",
+        "claimStale": "inget aktuellt anspråk",
         "alsoChecked": "Kontrolleras även av en extern observatör",
         "follows": "följer {{host}}",
         "readingsOnly": "skickar bara mätvärden",
