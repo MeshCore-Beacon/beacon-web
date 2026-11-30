@@ -174,4 +174,10 @@ describe("summarizeTelemetry sensors", () => {
     expect(summarizeTelemetry(data([point(1, { sensors: [{ channel: 2, gasOhms: 50_000 }] })]), "24h", now).gasAccuracy).toBeNull();
     expect(summarizeTelemetry(readings, "24h", now).gasAccuracy).toBeNull();
   });
+  it("shows the index when one channel sent a resistance earlier in the window and an index since", () => {
+    const s = summarizeTelemetry(data([point(3, { sensors: [{ channel: 2, gasOhms: 50_000 }] }), point(1, { sensors: [{ channel: 2, iaq: 42, iaqAccuracy: 2 }] })]), "24h", now);
+    expect(s.gasIsIndex).toBe(true);
+    expect(s.gas.values).toEqual([42]);
+    expect(s.gasAccuracy).toBe(2);
+  });
 });

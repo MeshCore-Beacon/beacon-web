@@ -489,8 +489,9 @@ export function AtlasCard({
   const lastReading = tab.polling?.latestReadingAt ?? telSample.latestAt;
   const pollerName = tab.polling?.poller?.name;
   const pollState = !tab.polling ? null : polledNow ? (pollerName ? t("atlas.telemetry.polledBy", { name: pollerName }) : t("atlas.telemetry.polled")) : t("atlas.telemetry.notPolled");
-  // Readings from an observer this server does not manage are tagged in the footer. With nobody here polling,
-  // the tag stands in for "Not polled": the repeater is polled, only not by this server.
+  // The footer always says when the last reading was. Readings from an observer this server does not manage are
+  // tagged there, and with nobody here polling the tag stands in for "Not polled": the repeater is polled, only
+  // not by this server.
   const outsideSource = tel.foreign === "all" || tel.foreign === "some";
   const localSource = allLocal(tab.polling?.foreign);
   const windowLabel = obs.sample.partial ? t("atlas.observerPartialCoverage") : t(`atlas.ranges.${range}`);
@@ -673,12 +674,14 @@ export function AtlasCard({
           <div className="grid flex-1 grid-cols-2 gap-3">{telemetryTiles.map((id, slot) => <Fragment key={id}>{telemetryTile(id, slot)}</Fragment>)}</div>
           {footer(
             <>
-              {tab.polling
-                ? (polledNow || !outsideSource) && lead(polledNow, t(polledNow ? "atlas.telemetry.polledShort" : "atlas.telemetry.notPolledShort"), polledNow ? lastReading : null)
-                : lastReading != null && lead(null, t("atlas.telemetry.lastReading"), lastReading)}
+              {polledNow
+                ? lead(true, t("atlas.telemetry.polledShort"), lastReading)
+                : lastReading != null
+                  ? lead(tab.polling && !outsideSource ? false : null, t("atlas.telemetry.lastReading"), lastReading)
+                  : tab.polling && !outsideSource && lead(false, t("atlas.telemetry.notPolledShort"), null)}
               {outsideSource && <span data-telemetry-source className="flex shrink-0"><TelemetrySourceTag bare foreign={tel.foreign} local={localSource} /></span>}
             </>,
-            polledNow && pollerName ? t("atlas.telemetry.byPoller", { name: pollerName }) : "",
+            polledNow ? (pollerName ? t("atlas.telemetry.byPoller", { name: pollerName }) : "") : tab.polling && !outsideSource && lastReading != null ? t("atlas.telemetry.notPolledShort") : "",
             tel,
             [(polledNow || !outsideSource) && pollState, outsideSource && t(telemetrySourceInfo(localSource)), lastReading != null && `${t("atlas.telemetry.lastReading")} ${formatAbsolute(lastReading)}`, t("atlas.telemetry.help")],
           )}

@@ -733,7 +733,10 @@ describe("AtlasCard", () => {
       vi.mocked(api.getNodePolling).mockResolvedValue(polling({ poller: null }));
       const { unmount } = mount({ view: "telemetry" });
       await screen.findByText("4.23V");
-      expect(screen.getByText("Not polled")).toBeInTheDocument();
+      const plain = screen.getByText("Not polled").closest("[data-card-footer]") as HTMLElement;
+      // Polled or not, the row says when the last reading was.
+      expect(within(plain).getByText("Last reading")).toBeInTheDocument();
+      expect(plain.textContent).toMatch(/Last reading · .*ago/);
       unmount();
       client.clear();
       vi.mocked(api.getNodeTelemetry).mockResolvedValue({ ...week, foreign: "all" } as never);
@@ -742,6 +745,8 @@ describe("AtlasCard", () => {
       expect(within(row).queryByText("Not polled")).toBeNull();
       expect(within(row).getByRole("button")).not.toHaveTextContent(/Not being polled/);
       expect(within(row).getByRole("button")).toHaveTextContent(/observer this site doesn't manage/);
+      expect(within(row).getByText("Last reading")).toBeInTheDocument();
+      expect(row.textContent).toMatch(/Last reading · .*ago/);
     });
 
     it("draws two readings as dots, not a line", async () => {
