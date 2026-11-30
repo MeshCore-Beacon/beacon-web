@@ -4,7 +4,7 @@ import { fromDisplayTemp, tempSymbol, toDisplayTemp, type TemperatureUnit } from
 
 // The order of the plan's alert kinds table; rows follow it.
 export const ALERT_KINDS: AlertKind[] = [
-  "gone_quiet", "back_online", "battery_low", "battery_falling", "rebooted", "temperature", "noise_high", "clock", "observer_offline",
+  "gone_quiet", "back_online", "telemetry_stopped", "battery_low", "battery_falling", "rebooted", "temperature", "noise_high", "clock", "observer_offline",
 ];
 
 // The rules that are switched on, and the ones alerting now. Profile's summary and the Atlas bell both read these.
@@ -19,9 +19,9 @@ export function channelReaches(channels: AlertChannels): boolean {
   return (email.available && email.enabled) || (push.available && push.enabled && push.hasDevice);
 }
 
-export function goneQuietHours(target: AlertTarget, current: number | null): number[] {
-  const short = target.kind === "observer" || target.polled;
-  const hours = short ? [3, 6, 12, 24, 48] : [12, 24, 48];
+// The hour choices of gone_quiet and telemetry_stopped, plus a stored value that is not one of them.
+export function quietHours(current: number | null): number[] {
+  const hours = [3, 6, 12, 24, 48];
   if (current != null && !hours.includes(current)) hours.push(current);
   return hours.sort((a, b) => a - b);
 }
@@ -38,6 +38,7 @@ export function inputsFor(kind: AlertKind, rule: AlertRule | undefined, unit: Te
   const th = rule?.threshold ?? null;
   switch (kind) {
     case "gone_quiet": return { a: String(th ?? 24), b: "" };
+    case "telemetry_stopped": return { a: String(th ?? 12), b: "" };
     case "battery_falling": return { a: String(th ?? 100), b: "" };
     case "clock": return { a: String(th ?? 3600), b: "" };
     case "observer_offline": return { a: String(th ?? 60), b: "" };
@@ -71,7 +72,7 @@ function num(text: string): number | null {
 // Turns the typed values into the units the server takes, or an inline error key.
 export function parseInputs(kind: AlertKind, { a, b }: Inputs, unit: TemperatureUnit): Parsed {
   switch (kind) {
-    case "gone_quiet": case "battery_falling": case "clock": case "observer_offline":
+    case "gone_quiet": case "telemetry_stopped": case "battery_falling": case "clock": case "observer_offline":
       return { ok: true, threshold: Number(a), thresholdHigh: null };
     case "battery_low": {
       const v = num(a);

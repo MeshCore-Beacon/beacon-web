@@ -211,7 +211,7 @@ describe("alerts section", () => {
     await open(response({ targets: [plain(), odd] }));
     expect(block("Ridge").getByText("This repeater does not report a temperature.")).toBeInTheDocument();
     expect(block("Odd").getByText("Server sentence one.")).toBeInTheDocument();
-    expect(block("Odd").getByText("Beacon is not polling this repeater. Request telemetry for it first.")).toBeInTheDocument();
+    expect(block("Odd").getByText("No telemetry is arriving for this repeater. Request telemetry for it first.")).toBeInTheDocument();
     expect(block("Odd").getByText("Server sentence three.")).toBeInTheDocument();
   });
 
@@ -255,17 +255,29 @@ describe("alerts section", () => {
       await open(response({ targets: [repeater({ polled: true, available: ["gone_quiet", "clock"] })] }));
       expect(options(row("Hilltop", "gone_quiet"))).toEqual(hours(3, 6, 12, 24, 48));
     });
-    it("offers only 12, 24, 48 for a repeater that is not polled, whatever it lists", async () => {
+    it("offers 3 and 6 for a repeater that is not polled", async () => {
       await open(response({ targets: [repeater({ polled: false })] }));
-      expect(options(row("Hilltop", "gone_quiet"))).toEqual(hours(12, 24, 48));
+      expect(options(row("Hilltop", "gone_quiet"))).toEqual(hours(3, 6, 12, 24, 48));
     });
     it("offers 3 and 6 for an observer", async () => {
       await open(response({ targets: [repeater({ kind: "observer", available: ["gone_quiet"] })] }));
       expect(options(row("Hilltop", "gone_quiet"))).toEqual(hours(3, 6, 12, 24, 48));
     });
-    it("offers only 12, 24, 48 otherwise", async () => {
+    it("offers the same hours on a radio with no telemetry, with a note about short windows", async () => {
       await open(response({ targets: [plain()] }));
-      expect(options(row("Ridge", "gone_quiet"))).toEqual(hours(12, 24, 48));
+      expect(options(row("Ridge", "gone_quiet"))).toEqual(hours(3, 6, 12, 24, 48));
+      expect(row("Ridge", "gone_quiet").getByText(/Short windows can false-alarm/)).toBeInTheDocument();
+      expect(row("Ridge", "back_online").queryByText(/Short windows/)).toBeNull();
+    });
+    it("lists telemetry stopped after back online, with the same hours and 12 to start", async () => {
+      await open(response({ targets: [repeater({ available: ["gone_quiet", "back_online", "telemetry_stopped", "battery_low"] })] }));
+      const kinds = within(block("Hilltop").getByRole("list")).getAllByRole("listitem").map((li) => li.getAttribute("data-testid"));
+      expect(kinds).toEqual(["alert-gone_quiet", "alert-back_online", "alert-telemetry_stopped", "alert-battery_low"]);
+      const stopped = row("Hilltop", "telemetry_stopped");
+      expect(stopped.getByText("Telemetry stopped")).toBeInTheDocument();
+      expect(options(stopped)).toEqual(hours(3, 6, 12, 24, 48));
+      fireEvent.click(stopped.getByRole("switch"));
+      await waitFor(() => expect(put()).toHaveBeenCalledWith(expect.objectContaining({ kind: "telemetry_stopped", threshold: 12, enabled: true })));
     });
   });
 

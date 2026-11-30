@@ -55,7 +55,7 @@ export interface TelemetryRequestList {
 export type TelemetryRequestPatch = { password?: string | null; enabled?: true; acknowledgeForeign?: true };
 
 export type AlertKind =
-  | "gone_quiet" | "back_online" | "battery_low" | "battery_falling" | "rebooted"
+  | "gone_quiet" | "back_online" | "telemetry_stopped" | "battery_low" | "battery_falling" | "rebooted"
   | "temperature" | "noise_high" | "clock" | "observer_offline";
 export type AlertState = "ok" | "firing" | "inactive" | "unknown";
 

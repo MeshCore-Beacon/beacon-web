@@ -1464,6 +1464,7 @@
         "firing_other": "Alerting: {{count}} alerts",
         "turnOn": "Alert: {{name}}",
         "backOnlineHint": "Turn on {{name}} first.",
+        "goneQuietHint": "Short windows can false-alarm on radios that are only heard through their adverts.",
         "voltsPerDay": "{{volts}} V per day",
         "hours_one": "{{count}} hour",
         "hours_other": "{{count}} hours",
@@ -1490,6 +1491,7 @@
         "kinds": {
           "gone_quiet": { "name": "Gone quiet", "when": "When the radio has not been heard for this long." },
           "back_online": { "name": "Back online", "when": "When the radio is heard again after it went quiet." },
+          "telemetry_stopped": { "name": "Telemetry stopped", "when": "When no telemetry has arrived for this long." },
           "battery_low": { "name": "Battery low", "when": "When the battery stays below this voltage." },
           "battery_falling": { "name": "Battery falling", "when": "When the battery drops faster than this in a day." },
           "rebooted": { "name": "Rebooted", "when": "When the radio restarts." },
@@ -1501,7 +1503,7 @@
         "reason": {
           "observerNoData": "This observer does not report {{what}}.",
           "repeatersOnly": "Only repeaters report {{what}}.",
-          "notPolled": "Beacon is not polling this repeater. Request telemetry for it first.",
+          "notPolled": "No telemetry is arriving for this repeater. Request telemetry for it first.",
           "noData": "This repeater does not report {{what}}.",
           "observerNoClock": "Observers have no clock drift value.",
           "clockRepeatersOnly": "Only repeaters and room servers report their clock.",
@@ -1512,7 +1514,8 @@
           "battery": "a battery level",
           "uptime": "its uptime",
           "temperature": "a temperature",
-          "noise": "a noise floor"
+          "noise": "a noise floor",
+          "telemetry": "telemetry"
         },
         "errors": {
           "battery_low": "Enter a voltage between 2.50 and 5.00.",

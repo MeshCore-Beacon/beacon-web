@@ -1364,6 +1364,7 @@
         "firing_other": "Larmar: {{count}} larm",
         "turnOn": "Avisering: {{name}}",
         "backOnlineHint": "Slå först på {{name}}.",
+        "goneQuietHint": "Korta tider kan ge falsklarm för radior som bara hörs genom sina annonser.",
         "voltsPerDay": "{{volts}} V per dygn",
         "hours_one": "{{count}} timme",
         "hours_other": "{{count}} timmar",
@@ -1390,6 +1391,7 @@
         "kinds": {
           "gone_quiet": { "name": "Tystnat", "when": "När radion inte har hörts på så här länge." },
           "back_online": { "name": "Tillbaka online", "when": "När radion hörs igen efter att ha tystnat." },
+          "telemetry_stopped": { "name": "Telemetri upphört", "when": "När ingen telemetri har kommit in på så här länge." },
           "battery_low": { "name": "Lågt batteri", "when": "När batteriet stannar under den här spänningen." },
           "battery_falling": { "name": "Fallande batteri", "when": "När batteriet sjunker snabbare än så här på ett dygn." },
           "rebooted": { "name": "Startade om", "when": "När radion startar om." },
@@ -1401,7 +1403,7 @@
         "reason": {
           "observerNoData": "Den här observatören rapporterar inte {{what}}.",
           "repeatersOnly": "Bara repeatrar rapporterar {{what}}.",
-          "notPolled": "Beacon hämtar inte data från den här repeatern. Begär telemetri för den först.",
+          "notPolled": "Ingen telemetri kommer in för den här repeatern. Begär telemetri för den först.",
           "noData": "Den här repeatern rapporterar inte {{what}}.",
           "observerNoClock": "Observatörer har inget klockavvikelsevärde.",
           "clockRepeatersOnly": "Bara repeatrar och rumsservrar rapporterar sin klocka.",
@@ -1412,7 +1414,8 @@
           "battery": "batterinivå",
           "uptime": "drifttid",
           "temperature": "temperatur",
-          "noise": "brusnivå"
+          "noise": "brusnivå",
+          "telemetry": "telemetri"
         },
         "errors": {
           "battery_low": "Ange en spänning mellan 2,50 och 5,00.",

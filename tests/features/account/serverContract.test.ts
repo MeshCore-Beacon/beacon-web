@@ -27,7 +27,8 @@ const reasonOf = (code: string, statusReason: string, days?: number) => ({
 const UNAVAILABLE_CODES: Array<[string, string, string]> = [
   ["observer_no_data", "This observer does not report a battery level.", "battery_low"],
   ["repeaters_only", "Only repeaters report its uptime.", "rebooted"],
-  ["not_polled", "Beacon is not polling this repeater. Request telemetry for it first.", "temperature"],
+  ["not_polled", "No telemetry is arriving for this repeater. Request telemetry for it first.", "temperature"],
+  ["repeaters_only", "Only repeaters report telemetry.", "telemetry_stopped"],
   ["no_data", "This repeater does not report a noise floor.", "noise_high"],
   ["observer_no_clock", "Observers have no clock drift value.", "clock"],
   ["clock_repeaters_only", "Only repeaters and room servers report their clock.", "clock"],
