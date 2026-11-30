@@ -34,7 +34,8 @@ import { AccuracyChip } from "../nodes/AccuracyChip";
 import { useAtlasObserver } from "./useAtlasObserver";
 import type { CardHandleProps } from "./useCardDrag";
 import { ViewTabs } from "./ViewTabs";
-import { TelemetrySourceTag, telemetrySourceInfo } from "../nodes/ForeignObserver";
+import { TelemetrySourceTag } from "../nodes/ForeignObserver";
+import { telemetrySourceInfo } from "../nodes/telemetrySourceInfo";
 import { allLocal } from "../nodes/poller-seats";
 import { PollerClaimTags } from "../nodes/NodePollerSection";
 

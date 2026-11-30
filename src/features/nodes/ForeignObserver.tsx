@@ -42,9 +42,6 @@ export function TelemetrySourceTag({ foreign, local = false, bare = false }: { f
   return <OutsideTag bare={bare} label={t(foreign === "all" ? "nodeDetail.foreignObserver.sourceAll" : "nodeDetail.foreignObserver.sourceSome")} />;
 }
 
-// What a bare source tag's row says about it in its own tip.
-export const telemetrySourceInfo = (local: boolean): string => (local ? "nodeDetail.foreignObserver.localSourceInfo" : "nodeDetail.foreignObserver.info");
-
 export function AlsoCheckedTag() {
   const { t } = useTranslation();
   return <span data-also-checked className={`${OUTSIDE} normal-case tracking-normal`}>{t("nodeDetail.foreignObserver.alsoChecked")}</span>;
