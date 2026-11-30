@@ -30,9 +30,9 @@ export function ObserverPoller({ nodeId, onViewNode }: { nodeId: string; onViewN
         {heading}
         {query.refreshFailed && <PollerRefreshNote />}
         <div className={`grid grid-cols-1 gap-x-6 gap-y-4 rounded-lg border border-border bg-bg-surface p-3.5 ${data.targets.length > 0 ? "xl:grid-cols-[280px_minmax(0,1fr)]" : ""}`}>
-          <div className="flex flex-col gap-2">
-            {tags}
-            <LocalPollerSummary data={data} />
+          <div>
+            <h3 className={LABEL}>{t("nodeDetail.pollerView.readings24h")}</h3>
+            <LocalPollerSummary data={data} tags={tags} />
           </div>
           {data.targets.length > 0 && (
             <div className="min-w-0">

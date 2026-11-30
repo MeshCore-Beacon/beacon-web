@@ -321,6 +321,7 @@
         "noEvidence": "Inga annonser mottagna från den",
         "noClaim": "Den här radion har inget avläsningsanspråk.",
         "noTargets": "Den avläser inga repeatrar ännu.",
+        "readingsUnit": "mätvärden",
         "localNote": "Lokalt läge. Observatören skickar inget anspråk, så platser och inloggningsstatus är inte kända.",
         "loadFailed": "Kunde inte läsa in pollaren."
       },

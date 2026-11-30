@@ -327,6 +327,7 @@
         "noEvidence": "Aucune annonce reçue de ce répéteur",
         "noClaim": "Cette radio n’a aucune déclaration d’interrogation.",
         "noTargets": "Elle n’interroge encore aucun répéteur.",
+        "readingsUnit": "mesures",
         "localNote": "Mode local. Cet observateur n’envoie aucune déclaration, donc les places et l’état de connexion ne sont pas connus.",
         "loadFailed": "Impossible de charger l’interrogateur."
       },

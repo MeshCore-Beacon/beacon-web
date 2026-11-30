@@ -321,6 +321,7 @@
         "noEvidence": "No adverts heard from it",
         "noClaim": "This radio has no polling claim.",
         "noTargets": "It polls no repeaters yet.",
+        "readingsUnit": "readings",
         "localNote": "Local mode. This observer reports no claim, so slots and login state are not known.",
         "loadFailed": "Could not load the poller."
       },
