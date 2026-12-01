@@ -50,13 +50,16 @@ export function useNodeTelemetry(id: string | undefined, range: NodeTelemetryRan
   };
 }
 
-export function useNodePolling(id: string | undefined, enabled: boolean) {
+// `refetchMs` keeps the answer current for a caller that also refreshes the readings, such as an Atlas card.
+export function useNodePolling(id: string | undefined, enabled: boolean, refetchMs?: number) {
   return useQuery({
     queryKey: ["node-polling", id],
     queryFn: ({ signal }) => orNull(() => getNodePolling(id!, signal)),
     enabled: enabled && !!id,
     select: toUndefined,
     staleTime: 60_000,
+    refetchInterval: (q) => (q.state.data === null ? false : (refetchMs ?? false)),
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
   });
 }
