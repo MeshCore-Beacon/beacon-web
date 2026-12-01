@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../../hooks/useSession";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import type { NodePolling } from "./types";
 import { useView } from "../account/useView";
 import { requestLine } from "../account/requestStatus";
 import { StatusDot } from "../account/StatusDot";
+import { PollerShownContext } from "./pollerShown";
 import { GUEST_PASSWORD_MAX, TELEMETRY_REQUESTS_KEY, useTelemetryRequests } from "../../hooks/useTelemetryRequests";
 
 function ManageLink() {
@@ -38,6 +39,7 @@ function RequestForm({ node }: { node: { id: string; publicKey: string } }) {
   const queryClient = useQueryClient();
   const ended = useSessionEnded();
   const list = useTelemetryRequests();
+  const pollerShown = useContext(PollerShownContext);
   const [password, setPassword] = useState("");
   // The password waiting on the foreign-observer question; it lives no longer than the field would.
   const held = useRef<string | null>(null);
@@ -69,10 +71,11 @@ function RequestForm({ node }: { node: { id: string; publicKey: string } }) {
 
   if (existing) {
     const line = requestLine(t, existing);
+    const repeated = existing.status === "active" && existing.poller?.state === "ok" && existing.poller.name === pollerShown;
     return (
       <div data-request-line className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[13px] text-text-normal">
         <StatusDot tone={line.tone} />
-        <span>{line.text}</span>
+        <span>{repeated ? t("nodeDetail.telemetry.yourRequest") : line.text}</span>
         <ManageLink />
       </div>
     );

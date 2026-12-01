@@ -428,7 +428,8 @@
         "by": "par",
         "passwordHint": "Mot de passe invité seulement, jamais admin.",
         "usedShort": "{{used}} sur {{limit}} utilisées",
-        "manage": "Gérer dans le profil"
+        "manage": "Gérer dans le profil",
+        "yourRequest": "Votre demande"
       }
     },
     "nodes": {

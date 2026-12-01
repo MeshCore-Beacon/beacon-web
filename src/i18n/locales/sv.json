@@ -421,7 +421,8 @@
         "by": "av",
         "passwordHint": "Endast gästlösenord, aldrig admin.",
         "usedShort": "{{used}} av {{limit}} använda",
-        "manage": "Hantera i profilen"
+        "manage": "Hantera i profilen",
+        "yourRequest": "Din begäran"
       }
     },
     "nodes": {

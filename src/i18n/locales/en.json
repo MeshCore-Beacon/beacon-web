@@ -457,7 +457,8 @@
         "by": "by",
         "passwordHint": "Guest password only, never admin.",
         "usedShort": "{{used}} of {{limit}} used",
-        "manage": "Manage in profile"
+        "manage": "Manage in profile",
+        "yourRequest": "Your request"
       }
     },
     "nodes": {

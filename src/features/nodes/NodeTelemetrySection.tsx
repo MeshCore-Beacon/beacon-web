@@ -15,6 +15,7 @@ import { useNodePolling, useNodeTelemetry, type NodeTelemetryRange } from "./use
 import type { Node, NodeTelemetry } from "./types";
 import { AlsoCheckedTag, AlsoReportedBy, TelemetrySourceTag } from "./ForeignObserver";
 import { allLocal } from "./poller-seats";
+import { PollerShownContext } from "./pollerShown";
 
 const CHART_HEIGHT = 130;
 const RANGES: { value: NodeTelemetryRange; key: "24h" | "7d" | "30d" }[] = [
@@ -74,7 +75,11 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
   ) : undefined;
 
   // The request block lives here so it shares the Telemetry heading; with nothing else to show it stands alone.
-  const extraBlock = extra ? <div className="mt-3 border-t border-border-subtle pt-2">{extra}</div> : null;
+  const extraBlock = extra ? (
+    <PollerShownContext.Provider value={polling.data?.poller?.name ?? null}>
+      <div className="mt-3 border-t border-border-subtle pt-2">{extra}</div>
+    </PollerShownContext.Provider>
+  ) : null;
   const bare = extra ? <FoldSection id="node-telemetry" title={t("nodeDetail.telemetry.title")} info={info} summary={pollSummary}>{extra}</FoldSection> : null;
 
   // No route on this server, or the first load failed: nothing to show and nothing to apologise for.
