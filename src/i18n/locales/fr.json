@@ -321,6 +321,7 @@
         "reading": "Mesure",
         "rssi": "RSSI",
         "readingSignedHint": "Cette mesure a été signée par l’observateur avec sa propre clé, et ce site a vérifié la signature. Cela confirme qu’elle vient bien de cet observateur et n’a pas été modifiée en chemin.",
+        "tagFromReadingHint": "D’après la dernière mesure signée de cet observateur.",
         "never": "jamais",
         "evidence_one": "{{count}} annonce reçue, {{snr}} dB",
         "evidence_other": "{{count}} annonces reçues, {{snr}} dB",

@@ -315,6 +315,7 @@
         "reading": "Mätvärde",
         "rssi": "RSSI",
         "readingSignedHint": "Mätvärdet signerades av observatören med dess egen nyckel, och den här webbplatsen har kontrollerat signaturen. Det bekräftar att det verkligen kom från observatören och inte ändrades på vägen hit.",
+        "tagFromReadingHint": "Enligt observatörens senaste signerade mätvärde.",
         "never": "aldrig",
         "evidence_one": "{{count}} annons mottagen, {{snr}} dB",
         "evidence_other": "{{count}} annonser mottagna, {{snr}} dB",

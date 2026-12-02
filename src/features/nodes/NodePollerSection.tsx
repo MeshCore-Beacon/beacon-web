@@ -162,6 +162,11 @@ function TargetCard({ target, onClick, foreign = false, local = false }: { targe
   const name = <EmojiText text={target.name ?? target.publicKey.slice(0, 8)} />;
   // The name is the keyboard's way in; the card keeps its pointer click, so the button must not fire it twice.
   const open = (event: MouseEvent) => { event.stopPropagation(); onClick?.(); };
+  // A claim made here says own or requested; a foreign or local poller's signed reading is all that can.
+  const fromReading = foreign || local;
+  const requested = fromReading ? target.latestReadingRequested : target.requested;
+  const tagClass = `${TAG} ${requested ? "bg-primary/8 text-primary" : "bg-text-muted/10 text-text-normal"}`;
+  const tagLabel = t(requested ? "nodeDetail.pollerView.tagRequested" : "nodeDetail.pollerView.tagOwn");
   const roleClass = target.role === "poller" ? "text-[#ffb454] border-[#ffb454]/55" : target.role === "standby" ? "text-text-normal border-border" : "text-text-dim border-border-subtle";
   return (
     <div data-target className={`rounded border border-border bg-bg-base px-3 py-2 ${onClick ? "cursor-pointer hover:bg-text-normal/3" : ""}`} onClick={onClick}>
@@ -172,7 +177,9 @@ function TargetCard({ target, onClick, foreign = false, local = false }: { targe
           <span className={nameClass}>{name}</span>
         )}
         <span className="ml-auto flex shrink-0 gap-1">
-          {!local && <span className={`${TAG} ${target.requested ? "bg-primary/8 text-primary" : "bg-text-muted/10 text-text-normal"}`}>{t(target.requested ? "nodeDetail.pollerView.tagRequested" : "nodeDetail.pollerView.tagOwn")}</span>}
+          {fromReading
+            ? requested != null && <Tooltip wrap focusable label={t("nodeDetail.pollerView.tagFromReadingHint")}><span data-tag-from-reading className={tagClass}>{tagLabel}</span></Tooltip>
+            : <span className={tagClass}>{tagLabel}</span>}
           {!foreign && !local && <span className={`${TAG} border ${roleClass}`}>{role}</span>}
           {target.latestReadingSigned === true && (
             <Tooltip wrap focusable label={t("nodeDetail.pollerView.readingSignedHint")}>

@@ -245,6 +245,8 @@ export interface NodePollerTarget {
   // Both absent before 2.3.1. Rssi is the poller's dBm for the newest reading's reply.
   latestReadingRssi?: number | null;
   latestReadingSigned?: boolean;
+  // What the newest signed reading says: true on a user's request, false the operator's own, null or absent when it does not say.
+  latestReadingRequested?: boolean | null;
 }
 
 // claim is null for a radio that is not polling, and for a local-mode one, whose targets then carry only the reading fields. pollIntervalMinutes is absent or null when nothing reports it.
