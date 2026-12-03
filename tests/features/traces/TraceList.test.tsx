@@ -73,7 +73,7 @@ describe("TraceList", () => {
 
     expect(await screen.findByText("Packets")).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByText("ROUTE_REQUEST")).toHaveLength(2));
-    expect(mockGetTraceDetail).toHaveBeenCalledWith("3f2a11c0");
+    expect(mockGetTraceDetail).toHaveBeenCalledWith("3f2a11c0", expect.any(AbortSignal));
   });
 
   it("shows each packet's first/last heard with millisecond precision", async () => {
@@ -220,7 +220,7 @@ it("waits for a named region to load before asking for its traces", async () => 
   expect(screen.queryByText("No traces")).not.toBeInTheDocument();
 
   loadRegions([{ id: 1, slug: "onqc", name: "Ottawa" }]);
-  await waitFor(() => expect(mockGetTraces).toHaveBeenCalledWith(["YOW"], expect.anything()));
+  await waitFor(() => expect(mockGetTraces).toHaveBeenCalledWith(["YOW"], expect.anything(), expect.any(AbortSignal)));
 });
 
 it("stops waiting once the region list loads without the selected region", async () => {
