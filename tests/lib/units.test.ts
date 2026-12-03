@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTemp, fromDisplayTemp, tempSymbol, toDisplayTemp } from "../../src/lib/units";
+import { formatKm, formatTemp, fromDisplayTemp, tempSymbol, toDisplayTemp } from "../../src/lib/units";
 
 describe("units", () => {
   it("converts Celsius to the display unit", () => {
@@ -22,5 +22,14 @@ describe("units", () => {
     expect(formatTemp(16.5, "c")).toBe("16.5 °C");
     expect(formatTemp(16.5, "f")).toBe("61.7 °F");
     expect(formatTemp(16.5, "f", 0)).toBe("62 °F");
+  });
+
+  it("formats kilometres in the display unit", () => {
+    expect(formatKm(9, "metric", "en")).toBe("9 km");
+    expect(formatKm(9.14, "metric", "en")).toBe("9.1 km");
+    expect(formatKm(9.14, "imperial", "en")).toBe("5.7 mi");
+    expect(formatKm(23.6, "metric", "en")).toBe("24 km");
+    expect(formatKm(23.6, "imperial", "en")).toBe("15 mi");
+    expect(formatKm(4.25, "metric", "fr")).toBe("4,3 km");
   });
 });

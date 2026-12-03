@@ -78,6 +78,30 @@ export interface MeshMapperRepeater {
   scopes: MeshMapperScope[];
   scopesCheckedAt?: number; // set with empty scopes = it answered with none; absent = never asked
   defaultScope?: MeshMapperDefaultScope; // separate from Node.defaultScope (Beacon's own match)
+  range?: MeshMapperRange;
+}
+
+// How far out the repeater hears mobiles, in km from MeshMapper pings.
+export interface MeshMapperRange {
+  computedAt?: number;
+  disc?: MeshMapperRangeStats; // zero-hop discovery pings
+  firstHop?: MeshMapperRangeStats; // wardriving pings whose first hop was this repeater
+}
+
+export interface MeshMapperRangeStats {
+  n: number;
+  newest?: number;
+  p50Km: number;
+  p80Km: number;
+  p95Km: number;
+  maxKm: number;
+  bySnr?: { strong?: MeshMapperRangeBand; medium?: MeshMapperRangeBand; weak?: MeshMapperRangeBand }; // disc only
+}
+
+export interface MeshMapperRangeBand {
+  n: number;
+  p50Km: number;
+  p80Km: number;
 }
 
 export interface MeshMapperSite {

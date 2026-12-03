@@ -398,6 +398,10 @@
       "heightAsl": "{{value}} m ASL",
       "admins": "Admins",
       "mmDefaultScope": "Default scope",
+      "range": "Range",
+      "rangeDisc": "Hears mobiles to about {{p80}} (80% of {{n}} discovery pings), half within {{p50}}",
+      "rangeFirstHop": "Hears mobiles to about {{p80}} (80% of {{n}} wardriving pings), half within {{p50}}",
+      "rangeNewest": "Newest sample",
       "scopeState": {
         "unknown": "Unknown",
         "none": "None"
