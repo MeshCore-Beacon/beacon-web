@@ -242,6 +242,37 @@ describe("NodePollerSection repeaters", () => {
     expect(c.getByText("No adverts heard from it")).toBeInTheDocument();
   });
 
+  it("says heard directly without signal data when the adverts carried none", async () => {
+    mount(poller({ targets: [target({ evidenceCount: 4, evidenceSnr: null }), target({ publicKey: key("aa"), name: "Bravo", evidenceCount: 1, evidenceSnr: null })] }));
+    await screen.findByText("Alpha");
+    expect(within(card("Alpha")).getByText("Heard directly 4 times, no signal data")).toBeInTheDocument();
+    expect(within(card("Bravo")).getByText("Heard directly once, no signal data")).toBeInTheDocument();
+    expect(screen.queryByText(/adverts? heard/)).not.toBeInTheDocument();
+    expect(screen.queryByText("No adverts heard from it")).not.toBeInTheDocument();
+  });
+
+  it("warns above the slots when the observer's brokers strip signal data", async () => {
+    mount(poller({ signalMissing: true, strippingBrokers: ["broker-a"] }));
+    const note = await screen.findByRole("note");
+    expect(note).toHaveClass("border-warn/30", "bg-warn/10", "text-warn");
+    expect(note).toHaveTextContent("Polling without signal data");
+    expect(note).toHaveTextContent("This observer's MQTT server strips SNR and RSSI: broker-a");
+    expect(note).toHaveTextContent("It can still poll, but for each repeater it is only picked when no observer with signal data can hear that repeater. Otherwise it stands by as backup.");
+    expect(note.compareDocumentPosition(screen.getByText("slots used")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("names every stripping broker", async () => {
+    mount(poller({ signalMissing: true, strippingBrokers: ["broker-a", "broker-b"] }));
+    expect(await screen.findByRole("note")).toHaveTextContent("This observer's MQTT servers strip SNR and RSSI: broker-a, broker-b");
+  });
+
+  it("shows no signal warning when the server does not flag it", async () => {
+    mount(poller());
+    await screen.findByText("Alpha");
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByText("Polling without signal data")).not.toBeInTheDocument();
+  });
+
   it("falls back to the key for a nameless repeater", async () => {
     mount(poller({ targets: [target({ name: null })] }));
     const name = await screen.findByText("5be1c07a");

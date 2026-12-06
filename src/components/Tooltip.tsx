@@ -7,7 +7,8 @@ import { useHasHover } from "../hooks/useMediaQuery";
 // `focusable` makes a non-interactive trigger a tab stop whose label is exposed to screen readers.
 // `hideOnPress` drops the tip when the trigger is pressed, for one that then moves (a drag handle).
 // `off` keeps the wrapper but shows no tip, for a trigger that already spells its label out.
-export function Tooltip({ label, children, className = "", wrap = false, focusable = false, hideOnPress = false, off = false }: { label: ReactNode; children: ReactNode; className?: string; wrap?: boolean; focusable?: boolean; hideOnPress?: boolean; off?: boolean }) {
+// `clickOpens` lets a click reopen it with a mouse too, for a button whose only job is the tip.
+export function Tooltip({ label, children, className = "", wrap = false, focusable = false, hideOnPress = false, off = false, clickOpens = false }: { label: ReactNode; children: ReactNode; className?: string; wrap?: boolean; focusable?: boolean; hideOnPress?: boolean; off?: boolean; clickOpens?: boolean }) {
   const hasHover = useHasHover();
   const descId = useId();
   const ref = useRef<HTMLSpanElement>(null);
@@ -38,6 +39,16 @@ export function Tooltip({ label, children, className = "", wrap = false, focusab
     };
   }, [anchor]);
 
+  // Escape dismisses the tip without moving the pointer or focus away.
+  useEffect(() => {
+    if (!anchor) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setAnchor(null);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [anchor]);
+
   // touch: a tap outside the trigger dismisses the tip
   useEffect(() => {
     if (!anchor || hasHover) return;
@@ -63,7 +74,7 @@ export function Tooltip({ label, children, className = "", wrap = false, focusab
       ref={ref}
       onMouseEnter={hasHover ? show : undefined}
       onMouseLeave={hasHover ? hide : undefined}
-      onClick={hasHover ? undefined : toggle}
+      onClick={hasHover ? (clickOpens ? show : undefined) : toggle}
       onFocus={hasHover ? show : undefined}
       onBlur={hasHover ? hide : undefined}
       onPointerDown={hasHover && hideOnPress ? hide : undefined}

@@ -263,6 +263,7 @@ export interface NodePollerTarget {
   lastAttempt: number | null; // epoch ms
   lastOk: number | null;
   claimedSnr: number | null;
+  // A count with a null SNR: its adverts were heard directly, through a feed that carries no signal data.
   evidenceSnr: number | null;
   evidenceCount: number;
   latestReadingAt: number | null;
@@ -283,5 +284,8 @@ export interface NodePoller {
   } | null;
   readings24h: number;
   foreignReadings24h?: number;
+  // Set when every broker this observer reports through strips SNR and RSSI. Both absent on an older server.
+  signalMissing?: boolean;
+  strippingBrokers?: string[];
   targets: NodePollerTarget[];
 }

@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { LocalPollerSummary, PollerClaimTags, PollerLoadError, PollerRefreshNote, PollerSlots, PollerTargets } from "../nodes/NodePollerSection";
+import { LocalPollerSummary, PollerClaimTags, PollerLoadError, PollerRefreshNote, PollerSignalNote, PollerSlots, PollerTargets } from "../nodes/NodePollerSection";
 import { useNodePoller } from "../nodes/useNodeTelemetry";
 import { isLocalPoller } from "../nodes/poller-seats";
 
@@ -29,6 +29,7 @@ export function ObserverPoller({ nodeId, onViewNode }: { nodeId: string; onViewN
       <section aria-labelledby={headingId} className="flex flex-col gap-4">
         {heading}
         {query.refreshFailed && <PollerRefreshNote />}
+        <PollerSignalNote data={data} />
         <div className={`grid grid-cols-1 gap-x-6 gap-y-4 rounded-lg border border-border bg-bg-surface p-3.5 ${data.targets.length > 0 ? "xl:grid-cols-[280px_minmax(0,1fr)]" : ""}`}>
           <div>
             <h3 className={LABEL}>{t("nodeDetail.pollerView.readings24h")}</h3>
@@ -48,6 +49,7 @@ export function ObserverPoller({ nodeId, onViewNode }: { nodeId: string; onViewN
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       {heading}
       {query.refreshFailed && <PollerRefreshNote />}
+      <PollerSignalNote data={data} />
       <div className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-lg border border-border bg-bg-surface p-3.5 xl:grid-cols-[280px_minmax(0,1fr)]">
         <div>
           <h3 className={LABEL}>{t("nodeDetail.pollerView.slots")}</h3>

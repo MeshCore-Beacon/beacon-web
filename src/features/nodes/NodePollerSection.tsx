@@ -135,6 +135,20 @@ export function PollerRefreshNote({ className = "" }: { className?: string }) {
   return <p role="status" data-refresh-failed className={`font-mono text-[11px] text-warn ${className}`}>{t("common.refreshFailed")}</p>;
 }
 
+// Shown while every broker this observer reports through strips SNR and RSSI.
+export function PollerSignalNote({ data, className = "" }: { data: NodePoller; className?: string }) {
+  const { t } = useTranslation();
+  if (data.signalMissing !== true) return null;
+  const brokers = data.strippingBrokers ?? [];
+  return (
+    <div role="note" data-signal-missing className={`rounded border border-warn/30 bg-warn/10 px-3 py-2 font-mono text-[12px] text-warn ${className}`}>
+      <p className="font-semibold">{t("nodeDetail.pollerView.signalMissing.title")}</p>
+      <p className="mt-1">{brokers.length > 0 ? t("nodeDetail.pollerView.signalMissing.brokers", { count: brokers.length, brokers: brokers.join(", ") }) : t("nodeDetail.pollerView.signalMissing.unnamed")}</p>
+      <p className="mt-1">{t("nodeDetail.pollerView.signalMissing.body")}</p>
+    </div>
+  );
+}
+
 function stateLabel(target: NodePollerTarget, t: TFunction): string {
   switch (target.state) {
     case "ok": return t("nodeDetail.pollerView.state.ok");
@@ -204,7 +218,9 @@ function TargetCard({ target, onClick, foreign = false, local = false }: { targe
       {!local && (
         <div className="mt-1.5 font-mono text-[11px] text-text-muted">
           {target.evidenceCount > 0
-            ? t("nodeDetail.pollerView.evidence", { count: target.evidenceCount, snr: formatSnr(target.evidenceSnr) })
+            ? target.evidenceSnr == null
+              ? <span data-evidence-no-signal>{t("nodeDetail.pollerView.evidenceNoSignal", { count: target.evidenceCount })}</span>
+              : t("nodeDetail.pollerView.evidence", { count: target.evidenceCount, snr: formatSnr(target.evidenceSnr) })
             : <span className="text-text-dim">{t("nodeDetail.pollerView.noEvidence")}</span>}
         </div>
       )}
@@ -247,7 +263,10 @@ export function NodePollerSection({ nodeId, onViewNode }: { nodeId: string; onVi
   // A server without the route: the panel takes the view away, so nothing is drawn meanwhile.
   if (query.state === "unsupported") return null;
   if (!data) return <p role="status" className={NOTE}>{t("common.loading")}</p>;
-  const stale = query.refreshFailed && <PollerRefreshNote className="px-3 pt-2" />;
+  const stale = <>
+    {query.refreshFailed && <PollerRefreshNote className="px-3 pt-2" />}
+    {data.signalMissing === true && <div className="px-3 pt-2.5 pb-1"><PollerSignalNote data={data} /></div>}
+  </>;
   if (!data.claim) {
     if (!isLocalPoller(data)) return <>{stale}<p className={`${NOTE} border-t border-border-subtle`}>{t("nodeDetail.pollerView.noClaim")}</p></>;
     return <>

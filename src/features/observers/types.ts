@@ -33,6 +33,7 @@ export interface ObserverBroker {
   name: string;
   lastSeenAt: number;
   lastPacketAt: number;
+  stripsSignal?: boolean; // true when this broker drops SNR and RSSI; absent on an older server
 }
 
 // An advert packet heard by an observer, from GET /observers/{id}/adverts.
