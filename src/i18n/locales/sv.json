@@ -327,7 +327,7 @@
           "brokers_one": "Observatörens MQTT-server tar bort SNR och RSSI: {{brokers}}",
           "brokers_other": "Observatörens MQTT-servrar tar bort SNR och RSSI: {{brokers}}",
           "unnamed": "Observatörens MQTT-server tar bort SNR och RSSI.",
-          "body": "Den kan fortfarande avläsa, men för varje repeater väljs den bara när ingen observatör med signaldata tar emot den repeatern. Annars står den i reserv."
+          "body": "Den kan fortfarande avläsa. För en repeater som den tagit emot utan signaldata väljs den bara när ingen frisk observatör med signaldata tar emot den repeatern. Annars står den i reserv."
         },
         "noClaim": "Den här radion har inget avläsningsanspråk.",
         "noTargets": "Den avläser inga repeatrar ännu.",

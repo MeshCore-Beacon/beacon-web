@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { IconTip } from "../../src/components/IconTip";
+import { ModalOverlay } from "../../src/components/ModalOverlay";
+import { Tooltip } from "../../src/components/Tooltip";
 
 const original = window.matchMedia;
 afterEach(() => { window.matchMedia = original; });
@@ -44,4 +46,30 @@ it("toggles on tap and closes on an outside tap or Escape on touch", () => {
   expect(screen.getByRole("tooltip")).toBeInTheDocument();
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
+it("closes only the tip on Escape from the focused button inside a modal", () => {
+  const onClose = vi.fn();
+  render(<ModalOverlay label="Panel" onClose={onClose}><IconTip text="Note."><svg /></IconTip></ModalOverlay>);
+  const button = screen.getByRole("button", { name: "Note." });
+  act(() => button.focus());
+  expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  fireEvent.keyDown(button, { key: "Escape" });
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByRole("dialog", { name: "Panel" })).toBeInTheDocument();
+  expect(button).toHaveFocus();
+  fireEvent.keyDown(button, { key: "Escape" });
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("leaves Escape to the modal when a hover tip is open and focus is elsewhere", () => {
+  const onClose = vi.fn();
+  render(<ModalOverlay label="Panel" onClose={onClose}><Tooltip label="tip text"><span>target</span></Tooltip><button type="button">other</button></ModalOverlay>);
+  fireEvent.mouseEnter(screen.getByText("target"));
+  expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  const other = screen.getByRole("button", { name: "other" });
+  act(() => other.focus());
+  fireEvent.keyDown(other, { key: "Escape" });
+  expect(onClose).toHaveBeenCalledOnce();
 });

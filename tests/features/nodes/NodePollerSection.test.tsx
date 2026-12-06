@@ -257,13 +257,29 @@ describe("NodePollerSection repeaters", () => {
     expect(note).toHaveClass("border-warn/30", "bg-warn/10", "text-warn");
     expect(note).toHaveTextContent("Polling without signal data");
     expect(note).toHaveTextContent("This observer's MQTT server strips SNR and RSSI: broker-a");
-    expect(note).toHaveTextContent("It can still poll, but for each repeater it is only picked when no observer with signal data can hear that repeater. Otherwise it stands by as backup.");
+    expect(note).toHaveTextContent("It can still poll. For a repeater it heard without signal data, it is only picked when no healthy observer with signal data can hear that repeater. Otherwise it stands by as backup.");
     expect(note.compareDocumentPosition(screen.getByText("slots used")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("names every stripping broker", async () => {
     mount(poller({ signalMissing: true, strippingBrokers: ["broker-a", "broker-b"] }));
     expect(await screen.findByRole("note")).toHaveTextContent("This observer's MQTT servers strip SNR and RSSI: broker-a, broker-b");
+  });
+
+  it("leaves the election line off the warning for a foreign claim", async () => {
+    mount(poller({ signalMissing: true, strippingBrokers: ["broker-a"] }, { foreign: true }));
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("Polling without signal data");
+    expect(note).toHaveTextContent("This observer's MQTT server strips SNR and RSSI: broker-a");
+    expect(note).not.toHaveTextContent(/It can still poll/);
+  });
+
+  it("leaves the election line off the warning for a local poller", async () => {
+    mount(poller({ claim: null, foreignReadings24h: 9, signalMissing: true, strippingBrokers: ["broker-a"] }));
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("Polling without signal data");
+    expect(note).toHaveTextContent("This observer's MQTT server strips SNR and RSSI: broker-a");
+    expect(note).not.toHaveTextContent(/It can still poll/);
   });
 
   it("shows no signal warning when the server does not flag it", async () => {

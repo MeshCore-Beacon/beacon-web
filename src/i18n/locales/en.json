@@ -327,7 +327,7 @@
           "brokers_one": "This observer's MQTT server strips SNR and RSSI: {{brokers}}",
           "brokers_other": "This observer's MQTT servers strip SNR and RSSI: {{brokers}}",
           "unnamed": "This observer's MQTT server strips SNR and RSSI.",
-          "body": "It can still poll, but for each repeater it is only picked when no observer with signal data can hear that repeater. Otherwise it stands by as backup."
+          "body": "It can still poll. For a repeater it heard without signal data, it is only picked when no healthy observer with signal data can hear that repeater. Otherwise it stands by as backup."
         },
         "noClaim": "This radio has no polling claim.",
         "noTargets": "It polls no repeaters yet.",

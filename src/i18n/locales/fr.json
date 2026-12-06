@@ -335,7 +335,7 @@
           "brokers_other": "Les serveurs MQTT de cet observateur retirent le SNR et le RSSI : {{brokers}}",
           "brokers_many": "Les serveurs MQTT de cet observateur retirent le SNR et le RSSI : {{brokers}}",
           "unnamed": "Le serveur MQTT de cet observateur retire le SNR et le RSSI.",
-          "body": "Il peut toujours interroger, mais pour chaque répéteur il n’est choisi que si aucun observateur avec des données de signal ne reçoit ce répéteur. Sinon, il reste en réserve."
+          "body": "Il peut toujours interroger. Pour un répéteur qu’il a reçu sans données de signal, il n’est choisi que si aucun observateur en bon état avec des données de signal ne reçoit ce répéteur. Sinon, il reste en réserve."
         },
         "noClaim": "Cette radio n’a aucune déclaration d’interrogation.",
         "noTargets": "Elle n’interroge encore aucun répéteur.",

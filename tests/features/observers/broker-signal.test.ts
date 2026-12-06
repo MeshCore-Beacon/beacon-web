@@ -21,18 +21,28 @@ describe("brokerHealth", () => {
 });
 
 describe("noBrokerSendsSignal", () => {
-  it("is false without brokers, or when all are gone", () => {
+  // seen and delivered ages differ: a broker can send status without delivering packets
+  const feed = (name: string, packetAgeMs: number | null, stripsSignal?: boolean, seenAgeMs = 60_000) =>
+    ({ name, lastSeenAt: now - seenAgeMs, lastPacketAt: packetAgeMs == null ? 0 : now - packetAgeMs, stripsSignal });
+
+  it("is false without brokers, or when none delivered a packet in the last day", () => {
     expect(noBrokerSendsSignal(undefined, now)).toBe(false);
     expect(noBrokerSendsSignal([], now)).toBe(false);
-    expect(noBrokerSendsSignal([broker("broker-a", 25 * HOUR, true)], now)).toBe(false);
+    expect(noBrokerSendsSignal([feed("broker-a", 25 * HOUR, true)], now)).toBe(false);
+    expect(noBrokerSendsSignal([feed("broker-a", null, true)], now)).toBe(false);
   });
-  it("is true when every heard broker strips", () => {
-    expect(noBrokerSendsSignal([broker("broker-a", HOUR, true), broker("broker-b", 2 * HOUR, true)], now)).toBe(true);
+  it("is true when every delivering broker strips", () => {
+    expect(noBrokerSendsSignal([feed("broker-a", HOUR, true), feed("broker-b", 24 * HOUR, true)], now)).toBe(true);
   });
-  it("ignores gone brokers", () => {
-    expect(noBrokerSendsSignal([broker("broker-a", HOUR, true), broker("broker-b", 25 * HOUR)], now)).toBe(true);
+  it("ignores a broker that is seen but delivers no packets", () => {
+    expect(noBrokerSendsSignal([feed("broker-a", HOUR, true), feed("broker-b", null)], now)).toBe(true);
+    expect(noBrokerSendsSignal([feed("broker-a", HOUR, true), feed("broker-b", 25 * HOUR)], now)).toBe(true);
   });
-  it("is false when one heard broker keeps its signal data", () => {
-    expect(noBrokerSendsSignal([broker("broker-a", HOUR, true), broker("broker-b", HOUR)], now)).toBe(false);
+  it("goes by packets, not by when the broker was last seen", () => {
+    expect(noBrokerSendsSignal([feed("broker-a", HOUR, true, 48 * HOUR)], now)).toBe(true);
+  });
+  it("is false when one delivering broker keeps its signal data", () => {
+    expect(noBrokerSendsSignal([feed("broker-a", HOUR, true), feed("broker-b", HOUR)], now)).toBe(false);
+    expect(noBrokerSendsSignal([feed("broker-a", HOUR, true), feed("broker-b", HOUR, false)], now)).toBe(false);
   });
 });

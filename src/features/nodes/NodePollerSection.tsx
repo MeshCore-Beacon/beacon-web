@@ -136,15 +136,17 @@ export function PollerRefreshNote({ className = "" }: { className?: string }) {
 }
 
 // Shown while every broker this observer reports through strips SNR and RSSI.
+// The election line is only for a claim made here: a local or foreign poller is not in this server's election.
 export function PollerSignalNote({ data, className = "" }: { data: NodePoller; className?: string }) {
   const { t } = useTranslation();
   if (data.signalMissing !== true) return null;
   const brokers = data.strippingBrokers ?? [];
+  const elected = data.claim != null && data.claim.foreign !== true;
   return (
     <div role="note" data-signal-missing className={`rounded border border-warn/30 bg-warn/10 px-3 py-2 font-mono text-[12px] text-warn ${className}`}>
       <p className="font-semibold">{t("nodeDetail.pollerView.signalMissing.title")}</p>
       <p className="mt-1">{brokers.length > 0 ? t("nodeDetail.pollerView.signalMissing.brokers", { count: brokers.length, brokers: brokers.join(", ") }) : t("nodeDetail.pollerView.signalMissing.unnamed")}</p>
-      <p className="mt-1">{t("nodeDetail.pollerView.signalMissing.body")}</p>
+      {elected && <p data-signal-election className="mt-1">{t("nodeDetail.pollerView.signalMissing.body")}</p>}
     </div>
   );
 }

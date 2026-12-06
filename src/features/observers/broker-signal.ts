@@ -11,8 +11,9 @@ export function brokerHealth(broker: ObserverBroker, now: number): BrokerHealth 
   return broker.stripsSignal === true ? "stripped" : "ok";
 }
 
-// True when brokers are still heard and every one of them strips SNR and RSSI.
+// True when packets arrived in the last day and every broker that delivered them strips SNR and RSSI.
+// Goes by lastPacketAt (0 = never), as the server does: a broker that only sends status delivers no signal data.
 export function noBrokerSendsSignal(brokers: ObserverBroker[] | undefined, now: number): boolean {
-  const heard = (brokers ?? []).filter((b) => brokerHealth(b, now) !== "gone");
-  return heard.length > 0 && heard.every((b) => brokerHealth(b, now) === "stripped");
+  const delivering = (brokers ?? []).filter((b) => b.lastPacketAt > 0 && now - b.lastPacketAt <= BROKER_GONE_MS);
+  return delivering.length > 0 && delivering.every((b) => b.stripsSignal === true);
 }

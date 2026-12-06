@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useId, useLayoutEffect, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useState, useRef, useEffect, useId, useLayoutEffect, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useHasHover } from "../hooks/useMediaQuery";
 
@@ -39,7 +39,15 @@ export function Tooltip({ label, children, className = "", wrap = false, focusab
     };
   }, [anchor]);
 
-  // Escape dismisses the tip without moving the pointer or focus away.
+  // Escape from the focused trigger closes just the tip: it stops here so an enclosing modal stays open.
+  function onKeyDown(e: ReactKeyboardEvent) {
+    if (e.key !== "Escape" || !anchor || off) return;
+    e.preventDefault();
+    e.stopPropagation();
+    hide();
+  }
+
+  // A hover tip with focus elsewhere closes on Escape too, unless a modal took the key first.
   useEffect(() => {
     if (!anchor) return;
     function onKey(e: KeyboardEvent) {
@@ -78,6 +86,7 @@ export function Tooltip({ label, children, className = "", wrap = false, focusab
       onFocus={hasHover ? show : undefined}
       onBlur={hasHover ? hide : undefined}
       onPointerDown={hasHover && hideOnPress ? hide : undefined}
+      onKeyDown={onKeyDown}
       tabIndex={focusable ? 0 : undefined}
       aria-describedby={focusable ? descId : undefined}
       className={`inline-flex ${className}`}

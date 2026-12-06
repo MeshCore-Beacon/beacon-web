@@ -120,6 +120,13 @@ describe("observer identity panel", () => {
       expect(screen.getByRole("tooltip")).toHaveTextContent(`Recent status${NONE}`);
     });
 
+    it("warns when the only broker with signal data is seen but delivers no packets", () => {
+      const brokers = [{ name: "broker-a", lastSeenAt: Date.now() - HOUR, lastPacketAt: 0 }, broker("broker-b", HOUR, true)];
+      render(<ObserverSummary observer={{ ...full, lastStatusAt: Date.now(), brokers }} points={[]} />);
+      expect(screen.getByRole("button", { name: `Recent status ${NONE}` })).toHaveClass("text-warn");
+      expect(dot("broker-a")).toHaveClass("bg-green");
+    });
+
     it("shows only the status text in the status popover otherwise", () => {
       render(<ObserverSummary observer={{ ...full, brokers: [broker("broker-a", HOUR), broker("broker-b", HOUR, true)] }} points={[]} />);
       const status = screen.getByRole("button", { name: "Status is stale" });
