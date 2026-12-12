@@ -16,6 +16,7 @@ import type { Node, NodeTelemetry } from "./types";
 import { AlsoCheckedTag, AlsoReportedBy, TelemetrySourceTag } from "./ForeignObserver";
 import { allLocal } from "./poller-seats";
 import { PollerShownContext } from "./pollerShown";
+import { AccessChip, GrantHint, PolledChip } from "./PollAccess";
 
 const CHART_HEIGHT = 130;
 const RANGES: { value: NodeTelemetryRange; key: "24h" | "7d" | "30d" }[] = [
@@ -120,7 +121,14 @@ export default function NodeTelemetrySection({ node, onViewObserver, extra, info
           options={RANGES.map((r) => ({ value: r.value, label: t(`stats.ranges.${r.key}`) }))}
         />
         <TelemetrySourceTag foreign={source?.foreign} local={allLocal(foreign)} />
+        {poller && (
+          <span className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+            <PolledChip />
+            <AccessChip poller={poller} />
+          </span>
+        )}
       </div>
+      {poller?.access === "guest" && <GrantHint poller={poller} />}
       {drawn ? (
         <div className="mt-2 flex flex-col gap-2">
           {cards.map(([id, key, title]) => {

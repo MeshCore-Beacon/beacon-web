@@ -246,7 +246,16 @@ export interface NodePollingForeign {
 export interface NodePolling {
   polled: boolean;
   latestReadingAt: number | null; // epoch ms
-  poller: { observerId: string; name: string } | null;
+  // From server 2.3.5: the key the poller logs in with, whether it proved it holds it, and what its last login
+  // was given. access is null until a login is answered; all four are absent on an older server.
+  poller: {
+    observerId: string;
+    name: string;
+    pollKey?: string | null; // 64 lowercase hex
+    pollKeyVerified?: boolean;
+    access?: "guest" | "read_only" | "read_write" | null;
+    keyMode?: "own" | "password" | null;
+  } | null;
   standbys: { observerId: string; name: string; rank: number }[];
   foreign?: NodePollingForeign[]; // absent before 2.3.1, read as empty
 }
@@ -272,6 +281,9 @@ export interface NodePollerTarget {
   latestReadingSigned?: boolean;
   // What the newest signed reading says: true on a user's request, false the operator's own, null or absent when it does not say.
   latestReadingRequested?: boolean | null;
+  // What this repeater's last answered login gave the poller; absent on an older server.
+  access?: "guest" | "read_only" | "read_write" | null;
+  keyMode?: "own" | "password" | null;
 }
 
 // claim is null for a radio that is not polling, and for a local-mode one, whose targets then carry only the reading fields. pollIntervalMinutes is absent or null when nothing reports it.
@@ -288,4 +300,6 @@ export interface NodePoller {
   signalMissing?: boolean;
   strippingBrokers?: string[];
   targets: NodePollerTarget[];
+  pollKey?: string | null; // the key this poller logs in to repeaters with, 64 lowercase hex
+  pollKeyVerified?: boolean;
 }

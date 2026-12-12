@@ -11,6 +11,7 @@ import { isLocalPoller, seatCounts, seatParts, type SeatKind } from "./poller-se
 import type { NodePoller, NodePollerTarget } from "./types";
 import { useNodePoller } from "./useNodeTelemetry";
 import { LocalObserverTag, SignedChip } from "./ForeignObserver";
+import { AccessValue, PollerKey } from "./PollAccess";
 
 
 // The Poller chip colour, so the meter reads as the same role.
@@ -216,6 +217,7 @@ function TargetCard({ target, onClick, foreign = false, local = false }: { targe
         {/* Uncoloured: the SNR beside it is the claim's, not this reading's, and there is no RSSI scale. */}
         <Stat label={t("nodeDetail.pollerView.rssi")}>{formatRssi(target.latestReadingRssi)}</Stat>
         <Stat label={t("nodeDetail.pollerView.reading")}>{ago(target.latestReadingAt)}</Stat>
+        {target.access !== undefined && <Stat label={t("nodeDetail.pollerView.access")}><AccessValue target={target} /></Stat>}
       </div>
       {!local && (
         <div className="mt-1.5 font-mono text-[11px] text-text-muted">
@@ -288,6 +290,7 @@ export function NodePollerSection({ nodeId, onViewNode }: { nodeId: string; onVi
     {stale}
     <Section title={t("nodeDetail.pollerView.slots")}>
       <PollerSlots claim={data.claim} readings24h={data.readings24h} foreignReadings24h={data.foreignReadings24h} tags={<PollerClaimTags data={data} />} />
+      <PollerKey pollKey={data.pollKey} verified={data.pollKeyVerified} className="mt-2.5 border-t border-border-subtle pt-2.5" />
     </Section>
     <Section title={t("nodeDetail.pollerView.targets")}>
       <PollerTargets data={data} onViewNode={onViewNode} />
