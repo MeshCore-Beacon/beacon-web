@@ -132,6 +132,21 @@ it("opens the clicked advertiser's node", async () => {
   expect(onViewNode).toHaveBeenCalledWith("fixture-node");
 });
 
+it("omits 🚫 advertiser rows on both sorts and shows the empty state when none remain", async () => {
+  const hidden = { ...advertisers[0]!, publicKey: "deadbeef00112233", nodeName: "🇷🇴 🚫", iata: "IAS" };
+  vi.mocked(getTopAdvertisers).mockResolvedValue([hidden, { ...advertisers[0]!, nodeName: "Open 📻" }]);
+  mount();
+  await screen.findByText("📻");
+  expect(screen.queryByText("🚫")).not.toBeInTheDocument();
+  expect(screen.queryByText("IAS")).not.toBeInTheDocument();
+  expect(screen.queryByText("deadbeef")).not.toBeInTheDocument();
+
+  vi.mocked(getTopAdvertisers).mockResolvedValue([{ ...hidden, nodeId: null, nodeName: "old 🚫 node" }]);
+  fireEvent.click(screen.getByRole("button", { name: "Direct" }));
+  await screen.findByText("No advertisers");
+  expect(screen.getByText("Old sender")).toBeInTheDocument();
+});
+
 it("lists a deleted node by public key without opening it", async () => {
   vi.mocked(getTopAdvertisers).mockResolvedValue([...advertisers, { ...advertisers[0]!, nodeId: null, publicKey: "deadbeef00112233", nodeName: null }]);
   const onViewNode = vi.fn();
