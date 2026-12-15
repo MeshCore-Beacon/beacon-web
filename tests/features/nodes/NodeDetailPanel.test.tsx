@@ -392,6 +392,45 @@ describe("NodeDetailPanel MeshMapper", () => {
     await act(() => i18n.changeLanguage("en"));
   });
 
+  const disc = { n: 1234, newest: Date.now() - 2 * 86_400_000, p50Km: 4.2, p80Km: 9.14, p95Km: 14, maxKm: 21, bySnr: { strong: { n: 10, p50Km: 1, p80Km: 2 } } };
+  const firstHop = { n: 87, p50Km: 6.3, p80Km: 23.6, p95Km: 30, maxKm: 41 };
+
+  it("shows the discovery range in metric", async () => {
+    mockGetNode.mockResolvedValue({ ...node, meshmapper: { ...empty, range: { computedAt: 1, disc, firstHop } } });
+    renderPanel();
+    expect(await screen.findByText("Hears mobiles to about 9.1 km (80% of 1,234 discovery pings), half within 4.2 km")).toBeInTheDocument();
+    expect(screen.getByText("Range")).toBeInTheDocument();
+    expect(screen.getByText(/Newest sample/)).toHaveTextContent("Newest sample 2d ago");
+    expect(screen.queryByText(/wardriving/)).not.toBeInTheDocument();
+  });
+
+  it("shows the range in miles on an imperial instance", async () => {
+    mockGetServerInfo.mockResolvedValue({ features: { polling: false }, display: { distanceUnit: "imperial" } } as never);
+    mockGetNode.mockResolvedValue({ ...node, meshmapper: { ...empty, range: { disc } } });
+    renderPanel();
+    expect(await screen.findByText("Hears mobiles to about 5.7 mi (80% of 1,234 discovery pings), half within 2.6 mi")).toBeInTheDocument();
+  });
+
+  it("falls back to the wardriving range", async () => {
+    mockGetNode.mockResolvedValue({ ...node, meshmapper: { ...empty, range: { firstHop } } });
+    renderPanel();
+    expect(await screen.findByText("Hears mobiles to about 24 km (80% of 87 wardriving pings), half within 6.3 km")).toBeInTheDocument();
+    expect(screen.queryByText(/Newest sample/)).not.toBeInTheDocument();
+  });
+
+  it("shows no range row without range data", async () => {
+    mockGetNode.mockResolvedValue({ ...node, meshmapper: { ...meshmapper, range: { computedAt: 1 } } });
+    const first = renderPanel();
+    await screen.findByText("RAK4631");
+    expect(screen.queryByText("Range")).not.toBeInTheDocument();
+    first.unmount();
+
+    mockGetNode.mockResolvedValue({ ...node, meshmapper });
+    renderPanel();
+    await screen.findByText("RAK4631");
+    expect(screen.queryByText("Range")).not.toBeInTheDocument();
+  });
+
   it("is hidden when the node has no MeshMapper record", async () => {
     renderPanel();
     await screen.findByText("Self Node");

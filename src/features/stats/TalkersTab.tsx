@@ -41,7 +41,9 @@ export function TalkersTab({ range, onViewNode }: TalkersTabProps) {
   const advertisersLoading = topAdvertisers.isPending || topAdvertisers.isPlaceholderData;
   const talkersLoading = topTalkers.isPending || topTalkers.isPlaceholderData;
   const talkersUnavailable = talkersLoading || topTalkers.isError;
-  const advertisers = advertisersLoading || topAdvertisers.isError ? [] : (topAdvertisers.data ?? []);
+  const advertisers = advertisersLoading || topAdvertisers.isError
+    ? []
+    : (topAdvertisers.data ?? []).filter((a) => !a.nodeName?.includes("🚫"));
 
   const advertiserColumns = useMemo<Column<TopAdvertiser>[]>(() => {
     const windowMs = coveredMs(range, topAdvertisers.dataUpdatedAt);

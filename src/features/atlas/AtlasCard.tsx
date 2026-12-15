@@ -129,6 +129,10 @@ const observerHourly = (s: ObserverSample): Record<Exclude<ObserverTile, "types"
 });
 
 // Share bar of the payload types heard, busiest first, with the top ones named underneath.
+function newest(a: number | null | undefined, b: number | null | undefined): number | null {
+  return a == null ? (b ?? null) : b == null ? a : Math.max(a, b);
+}
+
 function TypeMix({ types, colors, unknown, other }: { types: PayloadShare[]; colors: string[]; unknown: string; other: string }) {
   const total = types.reduce((sum, p) => sum + p.count, 0);
   if (total === 0) return <div className="mt-1.5 h-[20px]" />;
@@ -187,7 +191,7 @@ export function AtlasCard({
   const nodePin = pin.kind === "node" ? pin : null;
   const { query, node, sample, activity } = useAtlasNode(nodePin, range, active);
   const now = useTick(ATLAS_REFRESH_MS);
-  const tab = useTelemetryTab(node?.id ?? null, node?.nodeTypeName, active, requested === "analytics" || requested === "telemetry");
+  const tab = useTelemetryTab(node?.id ?? null, node?.nodeTypeName, active, requested === "analytics" || requested === "telemetry", requested === "telemetry");
   // A card with the Telemetry tab shows the polled readings there; the one-line summary is for a card without it.
   const readings = useAtlasReadings(node?.id ?? null, node?.nodeTypeName, active && requested === "analytics" && !tab.available && !tab.settling);
   const observerId = pin.kind === "observer" ? pin.observerId : (node?.observerId ?? pin.observerId ?? null);
@@ -487,7 +491,8 @@ export function AtlasCard({
   };
   // polled only says a reading was ever stored; an assigned poller is what means it is polled now.
   const polledNow = tab.polling?.poller != null;
-  const lastReading = tab.polling?.latestReadingAt ?? telSample.latestAt;
+  // The newer of the two: the readings refresh on their own, so a new one shows before the polling route catches up.
+  const lastReading = newest(tab.polling?.latestReadingAt, telSample.latestAt);
   const pollerName = tab.polling?.poller?.name;
   const pollState = !tab.polling ? null : polledNow ? (pollerName ? t("atlas.telemetry.polledBy", { name: pollerName }) : t("atlas.telemetry.polled")) : t("atlas.telemetry.notPolled");
   // The footer always says when the last reading was. Readings from an observer this server does not manage are

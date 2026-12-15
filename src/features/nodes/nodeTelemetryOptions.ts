@@ -46,20 +46,45 @@ export interface NodeChartLabels {
 const has = (points: NodeTelemetryPoint[], pick: (p: NodeTelemetryPoint) => number | undefined) =>
   points.some((p) => pick(p) != null);
 
-// Status polls are sparse, so every series gets small markers or a lone value between gaps would not draw.
-const MARKER_SIZE = 3;
-function withMarkers(option: EChartsOption): EChartsOption {
-  for (const s of option.series as { symbol: string; symbolSize: number }[]) {
-    s.symbol = "circle";
-    s.symbolSize = MARKER_SIZE;
+type Sample = [number, number | null];
+
+// Dashes guide the eye between sparse polls without adding readings to the tooltip.
+function pollGuides(samples: Sample[], points: NodeTelemetryPoint[], below?: Sample[]) {
+  const data = [];
+  let last = -1;
+  for (const [i, point] of points.entries()) {
+    if (point.readings === 0) continue;
+    if (last >= 0 && i - last >= 2 && i - last <= 3 && samples[last]![1] != null && samples[i]![1] != null) {
+      const end = (j: number) => ({ coord: [points[j]!.t, samples[j]![1]! + (below?.[j]?.[1] ?? 0)] });
+      data.push([end(last), end(i)]);
+    }
+    last = i;
   }
-  return option;
+  if (!data.length) return;
+  return {
+    data, silent: true, symbol: "none", label: { show: false },
+    lineStyle: { type: "dashed", width: 1, opacity: 0.6 },
+  };
 }
 
 // A chart is built only when some point carries its field.
 export function buildNodeCharts(data: NodeTelemetry, c: ChartColors, labels: NodeChartLabels, tempUnit: TemperatureUnit): NodeCharts {
   const bucketMs = intervalToMs(data.interval);
   const points = fillGaps(data.points, bucketMs);
+  function withMarkers(option: EChartsOption): EChartsOption {
+    const series = option.series as {
+      symbol: string; symbolSize: number; stack?: string; data: Sample[]; markLine?: ReturnType<typeof pollGuides>;
+    }[];
+    for (const [i, s] of series.entries()) {
+      s.symbol = "circle";
+      s.symbolSize = 3;
+      if (data.range === "24h" && data.interval === "1h") {
+        // The TX line sits on top of RX in the stacked airtime chart.
+        s.markLine = pollGuides(s.data, points, s.stack ? series[i - 1]?.data : undefined);
+      }
+    }
+    return option;
+  }
   const line = (name: string, color: string, accessor: (p: NodeTelemetryPoint) => number | null) =>
     withMarkers(metricLineOption(points, c, { name, color, accessor, connectNulls: false }));
   type Line = { name: string; color: string; accessor: (p: NodeTelemetryPoint) => number | null };

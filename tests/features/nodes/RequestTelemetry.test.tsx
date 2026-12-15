@@ -6,6 +6,7 @@ import { RequestTelemetry } from "../../../src/features/nodes/RequestTelemetry";
 import { requests } from "../../../src/api/auth";
 import { authError } from "../account/helpers";
 import { req } from "../account/requestsHelpers";
+import { PollerShownContext } from "../../../src/features/nodes/pollerShown";
 
 vi.mock("../../../src/api/auth", async (orig) => {
   const actual = await orig<typeof import("../../../src/api/auth")>();
@@ -21,11 +22,13 @@ vi.mock("../../../src/hooks/useSession", async (orig) => ({
 const node = { id: "node-self", publicKey: "aabbcc" };
 const NOTICE = "The guest password is shared with volunteer observers so they can ask this repeater for its stats. Never enter an admin password.";
 
-function mount(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
+function mount(client = new QueryClient({ defaultOptions: { queries: { retry: false } } }), shown: string | null = null) {
   const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/?tab=Nodes&node=node-self"]}>
-        <RequestTelemetry node={node} />
+        <PollerShownContext.Provider value={shown}>
+          <RequestTelemetry node={node} />
+        </PollerShownContext.Provider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -112,6 +115,29 @@ describe("RequestTelemetry", () => {
     mount();
     const line = await screen.findByText("Assigned to North, which cannot hear this repeater directly right now.");
     expect(line.previousElementSibling).toHaveAttribute("data-tone", "wait");
+  });
+
+  it("does not repeat a healthy poller the section already names", async () => {
+    const poller = { observerId: "o1", name: "North", state: "ok" };
+    vi.mocked(requests.list).mockResolvedValue({ limit: 3, requests: [req({ poller })] });
+    mount(undefined, "North");
+    const line = await screen.findByText("Your request");
+    expect(line.closest("[data-request-line]")).toContainElement(screen.getByRole("button", { name: "Manage in profile" }));
+    expect(screen.queryByText("Being polled by North")).not.toBeInTheDocument();
+  });
+
+  it("still names a healthy poller when the section does not", async () => {
+    const poller = { observerId: "o1", name: "North", state: "ok" };
+    vi.mocked(requests.list).mockResolvedValue({ limit: 3, requests: [req({ poller })] });
+    mount();
+    expect(await screen.findByText("Being polled by North")).toBeInTheDocument();
+  });
+
+  it("keeps the full text for a request that is not healthy", async () => {
+    const poller = { observerId: "o1", name: "North", state: "no_reply" };
+    vi.mocked(requests.list).mockResolvedValue({ limit: 3, requests: [req({ poller })] });
+    mount(undefined, "North");
+    expect(await screen.findByText("North is asking, but the repeater is not answering.")).toBeInTheDocument();
   });
 
   it("matches an existing request by public key when the node id differs", async () => {

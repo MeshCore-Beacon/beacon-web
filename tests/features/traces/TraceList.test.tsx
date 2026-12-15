@@ -52,6 +52,20 @@ beforeEach(() => {
 });
 
 describe("TraceList", () => {
+  it("shows only reached hops in the overview, including a zero-dB hop", async () => {
+    mockGetTraces.mockResolvedValue([
+      tag("3f2a11c0", 3, { pathHashes: ["a1", "b2", "c3"], snrValues: [0, -2] }),
+      tag("2311cc00", 1, { pathHashes: ["d4"], snrValues: [] }),
+    ]);
+    renderTraces();
+
+    expect(await screen.findByText("A1")).toBeInTheDocument();
+    expect(screen.getByText("B2")).toBeInTheDocument();
+    expect(screen.queryByText("C3")).not.toBeInTheDocument();
+    expect(screen.queryByText("D4")).not.toBeInTheDocument();
+    expect(mockGetTraceDetail).not.toHaveBeenCalled();
+  });
+
   it("renders a card per trace tag and no detail panel until one is clicked", async () => {
     mockGetTraces.mockResolvedValue([tag("3f2a11c0", 12), tag("9b40de22", 5)]);
 
@@ -73,7 +87,7 @@ describe("TraceList", () => {
 
     expect(await screen.findByText("Packets")).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByText("ROUTE_REQUEST")).toHaveLength(2));
-    expect(mockGetTraceDetail).toHaveBeenCalledWith("3f2a11c0");
+    expect(mockGetTraceDetail).toHaveBeenCalledWith("3f2a11c0", expect.any(AbortSignal));
   });
 
   it("shows each packet's first/last heard with millisecond precision", async () => {
@@ -220,7 +234,7 @@ it("waits for a named region to load before asking for its traces", async () => 
   expect(screen.queryByText("No traces")).not.toBeInTheDocument();
 
   loadRegions([{ id: 1, slug: "onqc", name: "Ottawa" }]);
-  await waitFor(() => expect(mockGetTraces).toHaveBeenCalledWith(["YOW"], expect.anything()));
+  await waitFor(() => expect(mockGetTraces).toHaveBeenCalledWith(["YOW"], expect.anything(), expect.any(AbortSignal)));
 });
 
 it("stops waiting once the region list loads without the selected region", async () => {

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useId, useLayoutEffect, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useState, useRef, useEffect, useId, useLayoutEffect, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useHasHover } from "../hooks/useMediaQuery";
 
@@ -7,7 +7,8 @@ import { useHasHover } from "../hooks/useMediaQuery";
 // `focusable` makes a non-interactive trigger a tab stop whose label is exposed to screen readers.
 // `hideOnPress` drops the tip when the trigger is pressed, for one that then moves (a drag handle).
 // `off` keeps the wrapper but shows no tip, for a trigger that already spells its label out.
-export function Tooltip({ label, children, className = "", wrap = false, focusable = false, hideOnPress = false, off = false }: { label: ReactNode; children: ReactNode; className?: string; wrap?: boolean; focusable?: boolean; hideOnPress?: boolean; off?: boolean }) {
+// `clickOpens` lets a click reopen it with a mouse too, for a button whose only job is the tip.
+export function Tooltip({ label, children, className = "", wrap = false, focusable = false, hideOnPress = false, off = false, clickOpens = false }: { label: ReactNode; children: ReactNode; className?: string; wrap?: boolean; focusable?: boolean; hideOnPress?: boolean; off?: boolean; clickOpens?: boolean }) {
   const hasHover = useHasHover();
   const descId = useId();
   const ref = useRef<HTMLSpanElement>(null);
@@ -38,6 +39,24 @@ export function Tooltip({ label, children, className = "", wrap = false, focusab
     };
   }, [anchor]);
 
+  // Escape from the focused trigger closes just the tip: it stops here so an enclosing modal stays open.
+  function onKeyDown(e: ReactKeyboardEvent) {
+    if (e.key !== "Escape" || !anchor || off) return;
+    e.preventDefault();
+    e.stopPropagation();
+    hide();
+  }
+
+  // A hover tip with focus elsewhere closes on Escape too, unless a modal took the key first.
+  useEffect(() => {
+    if (!anchor) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setAnchor(null);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [anchor]);
+
   // touch: a tap outside the trigger dismisses the tip
   useEffect(() => {
     if (!anchor || hasHover) return;
@@ -63,10 +82,11 @@ export function Tooltip({ label, children, className = "", wrap = false, focusab
       ref={ref}
       onMouseEnter={hasHover ? show : undefined}
       onMouseLeave={hasHover ? hide : undefined}
-      onClick={hasHover ? undefined : toggle}
+      onClick={hasHover ? (clickOpens ? show : undefined) : toggle}
       onFocus={hasHover ? show : undefined}
       onBlur={hasHover ? hide : undefined}
       onPointerDown={hasHover && hideOnPress ? hide : undefined}
+      onKeyDown={onKeyDown}
       tabIndex={focusable ? 0 : undefined}
       aria-describedby={focusable ? descId : undefined}
       className={`inline-flex ${className}`}

@@ -7,6 +7,8 @@ import { useTick } from "../../hooks/useTick";
 import { observerNoiseFloor } from "./observer-stats";
 import { Tooltip } from "../../components/Tooltip";
 import { IataChip } from "../../components/IataChip";
+import { IconTip } from "../../components/IconTip";
+import { brokerHealth, noBrokerSendsSignal } from "./broker-signal";
 import type { Observer } from "./types";
 import type { ObserverActivity, TelemetryPoint } from "../stats/types";
 import { EmojiText } from "../../components/EmojiText";
@@ -19,12 +21,20 @@ function Measure({ text }: { text: string }) {
 }
 
 const DT = "text-[11px] text-text-dim";
+const BROKER_DOT = { gone: "bg-danger", stripped: "bg-warn", ok: "bg-green" } as const;
+
+function AlertIcon({ size }: { size: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6" /><circle cx="12" cy="17" r=".5" fill="currentColor" /></svg>;
+}
 
 // compact: the node panel's width. The node summary above it already shows the key and the role chips, so they are left out.
 export function ObserverSummary({ observer, activity, points, pending = false, actions, badges, compact = false }: { observer: Observer; activity?: ObserverActivity; points: TelemetryPoint[]; pending?: boolean; actions?: ReactNode; badges?: ReactNode; compact?: boolean }) {
   const { t, i18n } = useTranslation(); const now = useTick();
   const summary = activity?.summary;
   const statusFresh = observer.lastStatusAt != null && now - observer.lastStatusAt < 300_000;
+  const noSignal = noBrokerSendsSignal(observer.brokers, now);
+  const statusOk = statusFresh && !noSignal;
+  const statusText = t(`observerPage.${observer.lastStatusAt == null ? "statusMissing" : statusFresh ? "statusRecent" : "statusStale"}`);
   const reportedNoise = observerNoiseFloor(observer);
   const noise = reportedNoise ?? points.at(-1)?.noiseFloorDb;
   const ago = (at: number) => {
@@ -67,9 +77,9 @@ export function ObserverSummary({ observer, activity, points, pending = false, a
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           <Heading id={headingId} className={`min-w-0 break-words font-semibold text-text-bright ${compact ? "text-sm" : "text-lg"}`}><EmojiText text={observer.displayName ?? observer.id.slice(0, 8)} /></Heading>
-          <span role="img" aria-label={t(`observerPage.${observer.lastStatusAt == null ? "statusMissing" : statusFresh ? "statusRecent" : "statusStale"}`)} title={t(`observerPage.${observer.lastStatusAt == null ? "statusMissing" : statusFresh ? "statusRecent" : "statusStale"}`)} className={`inline-flex items-center ${observer.lastStatusAt == null ? "text-text-muted" : statusFresh ? "text-green" : "text-warn"}`}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" />{statusFresh ? <path d="m7 12 3 3 7-7" /> : <><path d="M12 7v6" /><circle cx="12" cy="17" r=".5" fill="currentColor" /></>}</svg>
-          </span>
+          <IconTip text={[statusText, noSignal && t("observerPage.noSignalBrokers")]} className={statusOk ? "text-green" : observer.lastStatusAt == null && !noSignal ? "text-text-muted" : "text-warn"}>
+            {statusOk ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m7 12 3 3 7-7" /></svg> : <AlertIcon size={16} />}
+          </IconTip>
           <IataChip>{observer.iata}</IataChip>
           {!compact && badges}
         </div>
@@ -89,16 +99,20 @@ export function ObserverSummary({ observer, activity, points, pending = false, a
           </>}
           {(observer.brokers ?? []).length > 0 && <>
             <dt className={DT}>{t("observerPage.brokers")}</dt>
-            <dd className="flex flex-wrap items-center gap-x-4 gap-y-1 text-text-muted">
-              {[...observer.brokers].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })).map((b) => (
-                <Tooltip key={b.name} label={`${t("observerPage.packetArrival")}: ${b.lastPacketAt > 0 ? ago(b.lastPacketAt) : "—"}`}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${now - b.lastSeenAt < 300_000 ? "bg-green" : "bg-warn"}`} />
-                    <span className="text-text-normal">{b.name}</span>
-                    <Timestamp value={b.lastSeenAt} />
-                  </span>
-                </Tooltip>
-              ))}
+            <dd className="flex flex-col gap-y-1 text-text-muted">
+              {[...observer.brokers].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })).map((b) => {
+                const health = brokerHealth(b, now);
+                return (
+                  <div key={b.name} data-broker={health} className="flex min-w-0 items-center gap-1.5">
+                    <Tooltip label={`${t("observerPage.packetArrival")}: ${b.lastPacketAt > 0 ? ago(b.lastPacketAt) : "—"}`} className="min-w-0 items-center gap-1.5">
+                      <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${BROKER_DOT[health]}`} />
+                      <span className="break-all text-text-normal">{b.name}</span>
+                    </Tooltip>
+                    {health === "stripped" && <IconTip text={t("observerPage.brokerStripsSignal", { broker: b.name })} className="text-warn"><AlertIcon size={13} /></IconTip>}
+                    <Timestamp value={b.lastSeenAt} className="shrink-0" />
+                  </div>
+                );
+              })}
             </dd>
           </>}
           <dt className={DT}>{t("observerPage.firstSeen")}</dt>

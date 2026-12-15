@@ -78,6 +78,30 @@ export interface MeshMapperRepeater {
   scopes: MeshMapperScope[];
   scopesCheckedAt?: number; // set with empty scopes = it answered with none; absent = never asked
   defaultScope?: MeshMapperDefaultScope; // separate from Node.defaultScope (Beacon's own match)
+  range?: MeshMapperRange;
+}
+
+// How far out the repeater hears mobiles, in km from MeshMapper pings.
+export interface MeshMapperRange {
+  computedAt?: number;
+  disc?: MeshMapperRangeStats; // zero-hop discovery pings
+  firstHop?: MeshMapperRangeStats; // wardriving pings whose first hop was this repeater
+}
+
+export interface MeshMapperRangeStats {
+  n: number;
+  newest?: number;
+  p50Km: number;
+  p80Km: number;
+  p95Km: number;
+  maxKm: number;
+  bySnr?: { strong?: MeshMapperRangeBand; medium?: MeshMapperRangeBand; weak?: MeshMapperRangeBand }; // disc only
+}
+
+export interface MeshMapperRangeBand {
+  n: number;
+  p50Km: number;
+  p80Km: number;
 }
 
 export interface MeshMapperSite {
@@ -222,7 +246,16 @@ export interface NodePollingForeign {
 export interface NodePolling {
   polled: boolean;
   latestReadingAt: number | null; // epoch ms
-  poller: { observerId: string; name: string } | null;
+  // From server 2.3.5: the key the poller logs in with, whether it proved it holds it, and what its last login
+  // was given. access is null until a login is answered; all four are absent on an older server.
+  poller: {
+    observerId: string;
+    name: string;
+    pollKey?: string | null; // 64 lowercase hex
+    pollKeyVerified?: boolean;
+    access?: "guest" | "read_only" | "read_write" | null;
+    keyMode?: "own" | "password" | null;
+  } | null;
   standbys: { observerId: string; name: string; rank: number }[];
   foreign?: NodePollingForeign[]; // absent before 2.3.1, read as empty
 }
@@ -239,12 +272,18 @@ export interface NodePollerTarget {
   lastAttempt: number | null; // epoch ms
   lastOk: number | null;
   claimedSnr: number | null;
+  // A count with a null SNR: its adverts were heard directly, through a feed that carries no signal data.
   evidenceSnr: number | null;
   evidenceCount: number;
   latestReadingAt: number | null;
   // Both absent before 2.3.1. Rssi is the poller's dBm for the newest reading's reply.
   latestReadingRssi?: number | null;
   latestReadingSigned?: boolean;
+  // What the newest signed reading says: true on a user's request, false the operator's own, null or absent when it does not say.
+  latestReadingRequested?: boolean | null;
+  // What this repeater's last answered login gave the poller; absent on an older server.
+  access?: "guest" | "read_only" | "read_write" | null;
+  keyMode?: "own" | "password" | null;
 }
 
 // claim is null for a radio that is not polling, and for a local-mode one, whose targets then carry only the reading fields. pollIntervalMinutes is absent or null when nothing reports it.
@@ -257,5 +296,10 @@ export interface NodePoller {
   } | null;
   readings24h: number;
   foreignReadings24h?: number;
+  // Set when every broker this observer reports through strips SNR and RSSI. Both absent on an older server.
+  signalMissing?: boolean;
+  strippingBrokers?: string[];
   targets: NodePollerTarget[];
+  pollKey?: string | null; // the key this poller logs in to repeaters with, 64 lowercase hex
+  pollKeyVerified?: boolean;
 }

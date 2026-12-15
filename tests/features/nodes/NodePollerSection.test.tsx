@@ -192,12 +192,101 @@ describe("NodePollerSection repeaters", () => {
     expect(card("Charlie").querySelector("[data-reading-signed]")).toBeNull();
   });
 
+  it("keeps a claimed observer's tag on its claim, whatever the reading says", async () => {
+    mount(poller({ targets: [
+      target({ requested: true, latestReadingRequested: false }),
+      target({ nodeId: "n-b", publicKey: key("b"), name: "Bravo", requested: false, latestReadingRequested: true }),
+    ] }));
+    await screen.findByText("Alpha");
+    expect(within(card("Alpha")).getByText("Requested")).toBeInTheDocument();
+    expect(within(card("Alpha")).queryByText("Own")).not.toBeInTheDocument();
+    expect(within(card("Bravo")).getByText("Own")).toBeInTheDocument();
+    expect(within(card("Bravo")).queryByText("Requested")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-tag-from-reading]")).toBeNull();
+  });
+
+  it.each([
+    ["foreign", { foreign: true }],
+    ["local", null],
+  ] as const)("takes a %s poller's tag from its signed reading, or shows none", async (_kind, claim) => {
+    const bare = { requested: false, role: "unassigned" as const, rank: null };
+    const targets = [
+      target({ ...bare, latestReadingRequested: true }),
+      target({ ...bare, nodeId: "n-b", publicKey: key("b"), name: "Bravo", latestReadingRequested: false }),
+      target({ ...bare, nodeId: "n-c", publicKey: key("c"), name: "Charlie", latestReadingRequested: null }),
+      target({ ...bare, nodeId: "n-d", publicKey: key("d"), name: "Delta" }),
+    ];
+    mount(claim ? poller({ targets }, claim) : { claim: null, readings24h: 4, foreignReadings24h: 4, targets });
+    await screen.findByText("Alpha");
+    const asked = within(card("Alpha")).getByText("Requested");
+    expect(asked).toHaveClass("text-primary");
+    expect(asked).toHaveAttribute("data-tag-from-reading");
+    expect(asked.parentElement).toHaveAttribute("tabindex", "0");
+    expect(asked.parentElement).toHaveAccessibleDescription("From this observer's last signed reading.");
+    expect(within(card("Alpha")).queryByText("Own")).not.toBeInTheDocument();
+    const own = within(card("Bravo")).getByText("Own");
+    expect(own).toHaveClass("text-text-normal");
+    expect(own.parentElement).toHaveAccessibleDescription("From this observer's last signed reading.");
+    expect(within(card("Bravo")).queryByText("Requested")).not.toBeInTheDocument();
+    for (const name of ["Charlie", "Delta"]) {
+      expect(within(card(name)).queryByText("Own")).not.toBeInTheDocument();
+      expect(within(card(name)).queryByText("Requested")).not.toBeInTheDocument();
+    }
+  });
+
   it("says never and no adverts when there is nothing yet", async () => {
     mount(poller({ targets: [target({ lastOk: null, latestReadingAt: null, claimedSnr: null, evidenceCount: 0, evidenceSnr: null })] }));
     await screen.findByText("Alpha");
     const c = within(card("Alpha"));
     expect(c.getAllByText("never")).toHaveLength(2);
     expect(c.getByText("No adverts heard from it")).toBeInTheDocument();
+  });
+
+  it("says heard directly without signal data when the adverts carried none", async () => {
+    mount(poller({ targets: [target({ evidenceCount: 4, evidenceSnr: null }), target({ publicKey: key("aa"), name: "Bravo", evidenceCount: 1, evidenceSnr: null })] }));
+    await screen.findByText("Alpha");
+    expect(within(card("Alpha")).getByText("Heard directly 4 times, no signal data")).toBeInTheDocument();
+    expect(within(card("Bravo")).getByText("Heard directly once, no signal data")).toBeInTheDocument();
+    expect(screen.queryByText(/adverts? heard/)).not.toBeInTheDocument();
+    expect(screen.queryByText("No adverts heard from it")).not.toBeInTheDocument();
+  });
+
+  it("warns above the slots when the observer's brokers strip signal data", async () => {
+    mount(poller({ signalMissing: true, strippingBrokers: ["broker-a"] }));
+    const note = await screen.findByRole("note");
+    expect(note).toHaveClass("border-warn/30", "bg-warn/10", "text-warn");
+    expect(note).toHaveTextContent("Polling without signal data");
+    expect(note).toHaveTextContent("This observer's MQTT server strips SNR and RSSI: broker-a");
+    expect(note).toHaveTextContent("It can still poll. For a repeater it heard without signal data, it is only picked when no healthy observer with signal data can hear that repeater. Otherwise it stands by as backup.");
+    expect(note.compareDocumentPosition(screen.getByText("slots used")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("names every stripping broker", async () => {
+    mount(poller({ signalMissing: true, strippingBrokers: ["broker-a", "broker-b"] }));
+    expect(await screen.findByRole("note")).toHaveTextContent("This observer's MQTT servers strip SNR and RSSI: broker-a, broker-b");
+  });
+
+  it("leaves the election line off the warning for a foreign claim", async () => {
+    mount(poller({ signalMissing: true, strippingBrokers: ["broker-a"] }, { foreign: true }));
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("Polling without signal data");
+    expect(note).toHaveTextContent("This observer's MQTT server strips SNR and RSSI: broker-a");
+    expect(note).not.toHaveTextContent(/It can still poll/);
+  });
+
+  it("leaves the election line off the warning for a local poller", async () => {
+    mount(poller({ claim: null, foreignReadings24h: 9, signalMissing: true, strippingBrokers: ["broker-a"] }));
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("Polling without signal data");
+    expect(note).toHaveTextContent("This observer's MQTT server strips SNR and RSSI: broker-a");
+    expect(note).not.toHaveTextContent(/It can still poll/);
+  });
+
+  it("shows no signal warning when the server does not flag it", async () => {
+    mount(poller());
+    await screen.findByText("Alpha");
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByText("Polling without signal data")).not.toBeInTheDocument();
   });
 
   it("falls back to the key for a nameless repeater", async () => {

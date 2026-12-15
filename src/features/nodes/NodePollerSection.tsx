@@ -11,6 +11,7 @@ import { isLocalPoller, seatCounts, seatParts, type SeatKind } from "./poller-se
 import type { NodePoller, NodePollerTarget } from "./types";
 import { useNodePoller } from "./useNodeTelemetry";
 import { LocalObserverTag, SignedChip } from "./ForeignObserver";
+import { AccessValue, PollerKey } from "./PollAccess";
 
 
 // The Poller chip colour, so the meter reads as the same role.
@@ -135,6 +136,22 @@ export function PollerRefreshNote({ className = "" }: { className?: string }) {
   return <p role="status" data-refresh-failed className={`font-mono text-[11px] text-warn ${className}`}>{t("common.refreshFailed")}</p>;
 }
 
+// Shown while every broker this observer reports through strips SNR and RSSI.
+// The election line is only for a claim made here: a local or foreign poller is not in this server's election.
+export function PollerSignalNote({ data, className = "" }: { data: NodePoller; className?: string }) {
+  const { t } = useTranslation();
+  if (data.signalMissing !== true) return null;
+  const brokers = data.strippingBrokers ?? [];
+  const elected = data.claim != null && data.claim.foreign !== true;
+  return (
+    <div role="note" data-signal-missing className={`rounded border border-warn/30 bg-warn/10 px-3 py-2 font-mono text-[12px] text-warn ${className}`}>
+      <p className="font-semibold">{t("nodeDetail.pollerView.signalMissing.title")}</p>
+      <p className="mt-1">{brokers.length > 0 ? t("nodeDetail.pollerView.signalMissing.brokers", { count: brokers.length, brokers: brokers.join(", ") }) : t("nodeDetail.pollerView.signalMissing.unnamed")}</p>
+      {elected && <p data-signal-election className="mt-1">{t("nodeDetail.pollerView.signalMissing.body")}</p>}
+    </div>
+  );
+}
+
 function stateLabel(target: NodePollerTarget, t: TFunction): string {
   switch (target.state) {
     case "ok": return t("nodeDetail.pollerView.state.ok");
@@ -162,6 +179,11 @@ function TargetCard({ target, onClick, foreign = false, local = false }: { targe
   const name = <EmojiText text={target.name ?? target.publicKey.slice(0, 8)} />;
   // The name is the keyboard's way in; the card keeps its pointer click, so the button must not fire it twice.
   const open = (event: MouseEvent) => { event.stopPropagation(); onClick?.(); };
+  // A claim made here says own or requested; a foreign or local poller's signed reading is all that can.
+  const fromReading = foreign || local;
+  const requested = fromReading ? target.latestReadingRequested : target.requested;
+  const tagClass = `${TAG} ${requested ? "bg-primary/8 text-primary" : "bg-text-muted/10 text-text-normal"}`;
+  const tagLabel = t(requested ? "nodeDetail.pollerView.tagRequested" : "nodeDetail.pollerView.tagOwn");
   const roleClass = target.role === "poller" ? "text-[#ffb454] border-[#ffb454]/55" : target.role === "standby" ? "text-text-normal border-border" : "text-text-dim border-border-subtle";
   return (
     <div data-target className={`rounded border border-border bg-bg-base px-3 py-2 ${onClick ? "cursor-pointer hover:bg-text-normal/3" : ""}`} onClick={onClick}>
@@ -172,7 +194,9 @@ function TargetCard({ target, onClick, foreign = false, local = false }: { targe
           <span className={nameClass}>{name}</span>
         )}
         <span className="ml-auto flex shrink-0 gap-1">
-          {!local && <span className={`${TAG} ${target.requested ? "bg-primary/8 text-primary" : "bg-text-muted/10 text-text-normal"}`}>{t(target.requested ? "nodeDetail.pollerView.tagRequested" : "nodeDetail.pollerView.tagOwn")}</span>}
+          {fromReading
+            ? requested != null && <Tooltip wrap focusable label={t("nodeDetail.pollerView.tagFromReadingHint")}><span data-tag-from-reading className={tagClass}>{tagLabel}</span></Tooltip>
+            : <span className={tagClass}>{tagLabel}</span>}
           {!foreign && !local && <span className={`${TAG} border ${roleClass}`}>{role}</span>}
           {target.latestReadingSigned === true && (
             <Tooltip wrap focusable label={t("nodeDetail.pollerView.readingSignedHint")}>
@@ -193,11 +217,14 @@ function TargetCard({ target, onClick, foreign = false, local = false }: { targe
         {/* Uncoloured: the SNR beside it is the claim's, not this reading's, and there is no RSSI scale. */}
         <Stat label={t("nodeDetail.pollerView.rssi")}>{formatRssi(target.latestReadingRssi)}</Stat>
         <Stat label={t("nodeDetail.pollerView.reading")}>{ago(target.latestReadingAt)}</Stat>
+        {target.access !== undefined && <Stat label={t("nodeDetail.pollerView.access")}><AccessValue target={target} /></Stat>}
       </div>
       {!local && (
         <div className="mt-1.5 font-mono text-[11px] text-text-muted">
           {target.evidenceCount > 0
-            ? t("nodeDetail.pollerView.evidence", { count: target.evidenceCount, snr: formatSnr(target.evidenceSnr) })
+            ? target.evidenceSnr == null
+              ? <span data-evidence-no-signal>{t("nodeDetail.pollerView.evidenceNoSignal", { count: target.evidenceCount })}</span>
+              : t("nodeDetail.pollerView.evidence", { count: target.evidenceCount, snr: formatSnr(target.evidenceSnr) })
             : <span className="text-text-dim">{t("nodeDetail.pollerView.noEvidence")}</span>}
         </div>
       )}
@@ -240,7 +267,10 @@ export function NodePollerSection({ nodeId, onViewNode }: { nodeId: string; onVi
   // A server without the route: the panel takes the view away, so nothing is drawn meanwhile.
   if (query.state === "unsupported") return null;
   if (!data) return <p role="status" className={NOTE}>{t("common.loading")}</p>;
-  const stale = query.refreshFailed && <PollerRefreshNote className="px-3 pt-2" />;
+  const stale = <>
+    {query.refreshFailed && <PollerRefreshNote className="px-3 pt-2" />}
+    {data.signalMissing === true && <div className="px-3 pt-2.5 pb-1"><PollerSignalNote data={data} /></div>}
+  </>;
   if (!data.claim) {
     if (!isLocalPoller(data)) return <>{stale}<p className={`${NOTE} border-t border-border-subtle`}>{t("nodeDetail.pollerView.noClaim")}</p></>;
     return <>
@@ -260,6 +290,7 @@ export function NodePollerSection({ nodeId, onViewNode }: { nodeId: string; onVi
     {stale}
     <Section title={t("nodeDetail.pollerView.slots")}>
       <PollerSlots claim={data.claim} readings24h={data.readings24h} foreignReadings24h={data.foreignReadings24h} tags={<PollerClaimTags data={data} />} />
+      <PollerKey pollKey={data.pollKey} verified={data.pollKeyVerified} className="mt-2.5 border-t border-border-subtle pt-2.5" />
     </Section>
     <Section title={t("nodeDetail.pollerView.targets")}>
       <PollerTargets data={data} onViewNode={onViewNode} />

@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { FoldSection, Field } from "../../components/DetailPanel";
 import { formatAbsolute } from "../../lib/formatters";
 import { Timestamp } from "../../components/Timestamp";
+import { useDisplayUnits } from "../../hooks/useFeatures";
+import { formatKm } from "../../lib/units";
 import type { MeshMapperRepeater, MeshMapperScope } from "./types";
 
 function ScopeRow({ scope }: { scope: MeshMapperScope }) {
@@ -23,11 +25,14 @@ function ScopeRow({ scope }: { scope: MeshMapperScope }) {
 
 export function MeshMapperSection({ mm }: { mm: MeshMapperRepeater }) {
   const { t, i18n } = useTranslation();
+  const { distance } = useDisplayUnits();
   const { site, defaultScope } = mm;
+  const rangeKind = mm.range?.disc ? "Disc" : "FirstHop";
+  const range = mm.range?.disc ?? mm.range?.firstHop;
   const hasSite = Boolean(site.hardware || site.power || site.powerSource || site.antenna || site.heightM != null || site.notes);
   const hasScopes = mm.scopes.length > 0 || mm.scopesCheckedAt != null;
   // carpeater alone is covered by the badge next to the node name
-  if (!hasSite && !hasScopes && mm.admins.length === 0 && !defaultScope) return null;
+  if (!hasSite && !hasScopes && mm.admins.length === 0 && !defaultScope && !range) return null;
 
   const num = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
   const height = site.heightM != null
@@ -66,6 +71,25 @@ export function MeshMapperSection({ mm }: { mm: MeshMapperRepeater }) {
                     {" "}({defaultScope.source && t(`nodeDetail.scopeSource.${defaultScope.source}`, { defaultValue: defaultScope.source })}
                     {defaultScope.source && defaultScope.updatedAt != null && ", "}
                     {defaultScope.updatedAt != null && <Timestamp value={defaultScope.updatedAt} />})
+                  </span>
+                )}
+              </>
+            }
+          />
+        )}
+        {range && (
+          <Field
+            label={t("nodeDetail.range")}
+            value={
+              <>
+                {t(`nodeDetail.range${rangeKind}`, {
+                  p80: formatKm(range.p80Km, distance, i18n.language),
+                  p50: formatKm(range.p50Km, distance, i18n.language),
+                  n: num.format(range.n),
+                })}
+                {range.newest != null && (
+                  <span className="block text-text-dim text-[11px]">
+                    {t("nodeDetail.rangeNewest")} <Timestamp value={range.newest} />
                   </span>
                 )}
               </>

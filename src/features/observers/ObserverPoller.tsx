@@ -1,8 +1,9 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { LocalPollerSummary, PollerClaimTags, PollerLoadError, PollerRefreshNote, PollerSlots, PollerTargets } from "../nodes/NodePollerSection";
+import { LocalPollerSummary, PollerClaimTags, PollerLoadError, PollerRefreshNote, PollerSignalNote, PollerSlots, PollerTargets } from "../nodes/NodePollerSection";
 import { useNodePoller } from "../nodes/useNodeTelemetry";
 import { isLocalPoller } from "../nodes/poller-seats";
+import { PollerKey } from "../nodes/PollAccess";
 
 const LABEL = "mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-text-normal";
 
@@ -29,6 +30,7 @@ export function ObserverPoller({ nodeId, onViewNode }: { nodeId: string; onViewN
       <section aria-labelledby={headingId} className="flex flex-col gap-4">
         {heading}
         {query.refreshFailed && <PollerRefreshNote />}
+        <PollerSignalNote data={data} />
         <div className={`grid grid-cols-1 gap-x-6 gap-y-4 rounded-lg border border-border bg-bg-surface p-3.5 ${data.targets.length > 0 ? "xl:grid-cols-[280px_minmax(0,1fr)]" : ""}`}>
           <div>
             <h3 className={LABEL}>{t("nodeDetail.pollerView.readings24h")}</h3>
@@ -48,10 +50,12 @@ export function ObserverPoller({ nodeId, onViewNode }: { nodeId: string; onViewN
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       {heading}
       {query.refreshFailed && <PollerRefreshNote />}
+      <PollerSignalNote data={data} />
       <div className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-lg border border-border bg-bg-surface p-3.5 xl:grid-cols-[280px_minmax(0,1fr)]">
         <div>
           <h3 className={LABEL}>{t("nodeDetail.pollerView.slots")}</h3>
           <PollerSlots claim={data.claim} readings24h={data.readings24h} foreignReadings24h={data.foreignReadings24h} tags={tags} />
+          <PollerKey pollKey={data.pollKey} verified={data.pollKeyVerified} className="mt-2.5 border-t border-border-subtle pt-2.5" />
         </div>
         <div className="min-w-0">
           <h3 className={LABEL}>{t("nodeDetail.pollerView.targets")}</h3>

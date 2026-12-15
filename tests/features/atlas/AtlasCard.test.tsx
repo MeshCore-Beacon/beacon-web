@@ -894,6 +894,30 @@ describe("AtlasCard", () => {
       expect(await screen.findByText("Not polled")).toBeInTheDocument();
     });
 
+    // The readings refresh every minute; a new one shows in the footer before the polling route catches up.
+    it("shows the newer of the polling route's last reading and the readings' own", async () => {
+      vi.mocked(api.getNodeTelemetry).mockResolvedValue({ ...week, points: [...week.points, reading(0.05, { batteryMv: 4200 })] } as never);
+      mount({ view: "telemetry" });
+      const footer = (await screen.findByText("Polled")).closest("[data-card-footer]") as HTMLElement;
+      await waitFor(() => expect(within(footer).getByText("Polled").parentElement).toHaveTextContent(/^Polled · 3m ago$/));
+    });
+
+    it("refetches the polling route with the readings while on the Telemetry tab", async () => {
+      vi.useFakeTimers();
+      const card = mount({ view: "telemetry" });
+      const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+      try {
+        await tick(10);
+        const before = vi.mocked(api.getNodePolling).mock.calls.length;
+        expect(before).toBeGreaterThan(0);
+        await tick(ATLAS_REFRESH_MS);
+        expect(vi.mocked(api.getNodePolling).mock.calls.length).toBeGreaterThan(before);
+      } finally {
+        card.unmount();
+        vi.useRealTimers();
+      }
+    });
+
     it("keeps the battery line off Analytics after the Telemetry tab loaded the same readings", async () => {
       const { rerender } = mount({ view: "telemetry" });
       await screen.findByText("4.23V");

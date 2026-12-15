@@ -93,13 +93,14 @@ export function useAtlasReadings(nodeId: string | null, nodeTypeName: string | u
 // polling route says it is polled or the readings route holds something from the last 30 days. The
 // polling route is one small request per card; the 30-day check only runs for a node it does not call
 // polled, and only while `look` is true (the card is on a tab that needs the answer).
-export function useTelemetryTab(nodeId: string | null, nodeTypeName: string | undefined, active: boolean, look: boolean) {
+// `refresh` (the card is on the Telemetry tab) refetches the polling route with the readings.
+export function useTelemetryTab(nodeId: string | null, nodeTypeName: string | undefined, active: boolean, look: boolean, refresh = false) {
   const { polling: on } = useFeatures();
   const featuresLoading = useFeaturesLoading();
   const throttled = useThrottled();
   const eligible = on && isPolledNodeType(nodeTypeName);
   const ask = eligible && active && !throttled && nodeId !== null;
-  const route = useNodePolling(nodeId ?? undefined, ask);
+  const route = useNodePolling(nodeId ?? undefined, ask, refresh ? ATLAS_REFRESH_MS : undefined);
   const routePolled = route.data?.polled === true;
   const history = useNodeTelemetry(nodeId ?? undefined, "720h", ask && look && route.isFetched && !routePolled, undefined);
   const hasHistory = !!history.data && history.data.points.length > 0;
