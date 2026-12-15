@@ -59,6 +59,43 @@ describe("buildNodeCharts", () => {
     expect(s.data).toEqual([[0, 4.2], [H, null], [2 * H, 4.1]]);
   });
 
+  it("guides the eye between sparse 24h polls without creating readings or crossing longer outages", () => {
+    const data = tele([
+      { t: 0, readings: 1, batteryMv: 4200 },
+      { t: 3 * H, readings: 1, batteryMv: 4100 },
+      { t: 5 * H, readings: 1, batteryMv: 4000 },
+      { t: 11 * H, readings: 1, batteryMv: 3900 },
+    ]);
+    const s = (buildNodeCharts(data, colors, labels, "c").battery as any).series[0];
+    expect(s.data.slice(0, 4)).toEqual([[0, 4.2], [H, null], [2 * H, null], [3 * H, 4.1]]);
+    expect(s.markLine).toMatchObject({
+      silent: true, lineStyle: { type: "dashed" },
+      data: [
+        [{ coord: [0, 4.2] }, { coord: [3 * H, 4.1] }],
+        [{ coord: [3 * H, 4.1] }, { coord: [5 * H, 4] }],
+      ],
+    });
+    const week = buildNodeCharts({ ...data, range: "168h" }, colors, labels, "c");
+    expect((week.battery as any).series[0].markLine).toBeUndefined();
+  });
+
+  it("keeps missing measurements separate from empty hours for each channel", () => {
+    const data = tele([
+      { t: 0, readings: 1, temperatureC: 0, sensors: [{ channel: 2, temperatureC: 5 }] },
+      { t: H, readings: 1, temperatureC: 1 },
+      { t: 3 * H, readings: 1, temperatureC: 0, sensors: [{ channel: 2, temperatureC: 6 }] },
+    ]);
+    const [board, sensor] = (buildNodeCharts(data, colors, labels, "c").temperature as any).series;
+    expect(board.markLine.data).toEqual([[{ coord: [H, 1] }, { coord: [3 * H, 0] }]]);
+    expect(sensor.markLine).toBeUndefined();
+  });
+
+  it("draws short gap guides at the stacked airtime heights", () => {
+    const [rx, tx] = (buildNodeCharts(full, colors, labels, "c").airtime as any).series;
+    expect(rx.markLine.data).toEqual([[{ coord: [0, 2] }, { coord: [2 * H, 0.1] }]]);
+    expect(tx.markLine.data).toEqual([[{ coord: [0, 3] }, { coord: [2 * H, 0.1] }]]);
+  });
+
   const air = (points: NodeTelemetry["points"], name: "TX" | "RX" = "TX", interval = "1h") =>
     (buildNodeCharts(tele(points, interval), colors, labels, "c").airtime as any).series.find((x: any) => x.name === name);
 
