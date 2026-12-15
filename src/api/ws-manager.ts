@@ -110,8 +110,11 @@ export class WsManager {
 
   // connection lifecycle
 
-  connect(filter: SubscriptionFilter): void {
-    this.filter = filter;
+  // Opens the socket. The filter is optional: a caller that already resolved the region may have
+  // set one through updateSubscription first — a child effect runs before its parent's — and an
+  // initial hold value here would replace it, leaving the connection subscribed to nothing.
+  connect(filter?: SubscriptionFilter): void {
+    if (filter) this.filter = filter;
     this.doConnect();
   }
 

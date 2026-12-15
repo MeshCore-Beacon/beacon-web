@@ -137,6 +137,39 @@ describe("WsManager", () => {
     expect(sub.scope.iatas).toEqual(["YOW"]);
   });
 
+  it("keeps the filter a caller resolved before the socket existed", () => {
+    // Child effects run before their parent's: RegionWatcher resolves the selected region first and
+    // App opens the socket second. connect() must not replace that filter with its own hold value,
+    // or the connection reports live while subscribing to no region at all.
+    const mgr = new WsManager("ws://test/ws");
+    mgr.updateSubscription({ iatas: ["CVG", "DAY"] });
+    mgr.connect();
+
+    const ws = MockWebSocket.instances[0]!;
+    ws.simulateOpen();
+    ws.simulateMessage({ v: 1, type: "hello", serverTime: 123, connectionId: "abc" });
+
+    const sub = JSON.parse(ws.sent[0]!);
+    expect(sub.type).toBe("subscribe");
+    expect(sub.scope.iatas).toEqual(["CVG", "DAY"]);
+  });
+
+  it("subscribes to every region when connect() takes no filter", () => {
+    const mgr = new WsManager("ws://test/ws");
+    mgr.connect();
+
+    const ws = MockWebSocket.instances[0]!;
+    ws.simulateOpen();
+    ws.simulateMessage({ v: 1, type: "hello", serverTime: 123, connectionId: "abc" });
+    expect(ws.sent).toEqual([]); // nothing to send until a filter arrives
+
+    mgr.updateSubscription({ iatas: undefined });
+
+    const sub = JSON.parse(ws.sent.at(-1)!);
+    expect(sub.type).toBe("subscribe");
+    expect(sub.scope.iatas).toBeUndefined();
+  });
+
   it("sends a configure frame when resolvePath is enabled while connected", () => {
     const mgr = new WsManager("ws://test/ws");
     mgr.connect({ iatas: ["YOW"] });
