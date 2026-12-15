@@ -10,7 +10,7 @@ import type {
 } from "maplibre-gl";
 import type { Feature, FeatureCollection, Point, LineString } from "geojson";
 import type { WsManager } from "../../api/ws-manager";
-import { packetChain, resolvedPathNodes, posAtHop, trailCoords } from "./packet-flow";
+import { packetChain, longestLocatedRun, posAtHop, trailCoords } from "./packet-flow";
 import { lightNode, litFeatureCollection, stripPictographs, type LitEntry, type LiveNodeInfo } from "./live-map";
 import {
   PACKET_FLOW_TRAIL_SOURCE_ID,
@@ -298,7 +298,9 @@ export function useMapPacketFlow(
       // resolvedPath is opt-in and the toggle above lands a beat after connect, but the endpoints
       // always ship — bail rather than animate a bare source→destination hop that never happened.
       if (!obs?.resolvedPath) return;
-      const nodes = resolvedPathNodes(packetChain(obs.resolvedSource, obs.resolvedPath, obs.resolvedDestination));
+      // Draw the longest located stretch of the chain: unresolved hops at either end no longer
+      // discard a path whose middle legs the backend did resolve.
+      const nodes = longestLocatedRun(packetChain(obs.resolvedSource, obs.resolvedPath, obs.resolvedDestination));
       if (nodes.length < 2) return; // need at least two located hops to animate a path
       while (flowsRef.current.length >= PACKET_FLOW_MAX) flowsRef.current.shift();
       flowsRef.current.push({

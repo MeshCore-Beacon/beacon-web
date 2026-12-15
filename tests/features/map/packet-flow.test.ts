@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { packetChain, resolvedPathNodes, posAtHop, trailCoords } from "../../../src/features/map/packet-flow";
+import { packetChain, resolvedPathNodes, longestLocatedRun, posAtHop, trailCoords } from "../../../src/features/map/packet-flow";
 import type { ResolvedHop } from "../../../src/types/api";
 
 function hop(id: string, lng: number, lat: number): ResolvedHop {
@@ -41,6 +41,50 @@ describe("resolvedPathNodes", () => {
     const candidates: ResolvedHop = { confidence: "ambiguous", nodes: [...hop("reset", 0, 0).nodes, ...hop("invalid", 10, 91).nodes, ...hop("valid", 0, 45).nodes] };
     expect(resolvedPathNodes([hop("unknown", 0, 0), candidates, hop("bad", Infinity, 10)])).toEqual([]);
     expect(resolvedPathNodes([hop("valid", 0, 45)])).toEqual([{ id: "valid", lng: 0, lat: 45 }]);
+  });
+});
+
+describe("longestLocatedRun", () => {
+  const unresolved: ResolvedHop = { confidence: "none", nodes: [] };
+
+  it("returns the whole chain when every hop is located", () => {
+    expect(longestLocatedRun([hop("a", -75, 45), hop("b", -76, 46)])).toEqual([
+      { id: "a", lng: -75, lat: 45 },
+      { id: "b", lng: -76, lat: 46 },
+    ]);
+  });
+
+  it("keeps a located stretch that an unresolved end would otherwise discard", () => {
+    expect(longestLocatedRun([unresolved, hop("a", -75, 45), hop("b", -76, 46), unresolved])).toEqual([
+      { id: "a", lng: -75, lat: 45 },
+      { id: "b", lng: -76, lat: 46 },
+    ]);
+  });
+
+  it("still refuses to draw across an interior gap, keeping the longer side", () => {
+    const chain = [hop("a", -75, 45), hop("b", -76, 46), unresolved, hop("c", -77, 47)];
+    expect(longestLocatedRun(chain)).toEqual([
+      { id: "a", lng: -75, lat: 45 },
+      { id: "b", lng: -76, lat: 46 },
+    ]);
+  });
+
+  it("ends a run on an ambiguous hop or a candidate with no usable position", () => {
+    const ambiguous: ResolvedHop = { confidence: "ambiguous", nodes: [...hop("x", -70, 40).nodes, ...hop("y", -71, 41).nodes] };
+    const unlocated: ResolvedHop = { confidence: "high", nodes: [{ id: "z", publicKey: "pk" }] };
+    expect(longestLocatedRun([hop("a", -75, 45), ambiguous, hop("b", -76, 46)])).toEqual([{ id: "a", lng: -75, lat: 45 }]);
+    expect(longestLocatedRun([hop("a", -75, 45), unlocated, hop("b", -76, 46)])).toEqual([{ id: "a", lng: -75, lat: 45 }]);
+  });
+
+  it("treats a repeated station as one hop rather than ending the run", () => {
+    expect(longestLocatedRun([hop("a", -75, 45), hop("a", -75, 45), hop("b", -76, 46)])).toEqual([
+      { id: "a", lng: -75, lat: 45 },
+      { id: "b", lng: -76, lat: 46 },
+    ]);
+  });
+
+  it("returns a lone located hop so the caller can apply its own minimum", () => {
+    expect(longestLocatedRun([unresolved, hop("a", -75, 45), unresolved])).toEqual([{ id: "a", lng: -75, lat: 45 }]);
   });
 });
 
