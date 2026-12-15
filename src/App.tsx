@@ -8,7 +8,6 @@ import {
   isAllRegions,
   parseSelection,
   selectionToParams,
-  resolveIatas,
   deserializeSelection,
   type RegionSelection,
 } from "./hooks/region-selection";
@@ -386,12 +385,12 @@ function AppInner() {
   }, [queryClient, openPanel, openObserverDashboard]);
 
   useEffect(() => {
-    // Region slugs can't be expanded until region details load, so hold the subscription (an empty
-    // list subscribes to nothing) and let RegionWatcher subscribe once useRegion resolves them.
-    const iatas = initialSelection.regions.length > 0 ? [] : resolveIatas(initialSelection, new Map());
-    wsManager.connect({ iatas, events: WS_EVENTS });
+    // RegionWatcher owns the subscription filter: it is a child, so its effect runs before this one,
+    // and it re-runs whenever the resolved region list changes. Connecting without a filter keeps
+    // the IATAs it resolved — an initial hold value here would overwrite them with nothing, and the
+    // connection would then sit open, reported as live, subscribed to no region at all.
+    wsManager.connect();
     return () => wsManager.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   usePauseWhenHidden(wsManager);
 

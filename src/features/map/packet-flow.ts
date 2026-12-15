@@ -38,6 +38,28 @@ export function resolvedPathNodes(resolvedPath: ResolvedHop[]): { id: string; ln
   return out;
 }
 
+// The stretch of a chain the live flow can honestly animate: the longest uninterrupted run of
+// located hops. A gap in the middle still stops a run, so no link is ever drawn across a hop we
+// could not resolve. An unresolved hop at either end no longer discards the whole path, though:
+// the run that survives is a factual part of the same ordered chain, and packetChain already
+// tolerates endpoints the backend could not place. Callers decide the minimum run they will draw.
+export function longestLocatedRun(chain: ResolvedHop[]): { id: string; lng: number; lat: number }[] {
+  let best: { id: string; lng: number; lat: number }[] = [];
+  let run: { id: string; lng: number; lat: number }[] = [];
+  for (const hop of chain) {
+    const node = locatedHopNode(hop);
+    if (!node) {
+      run = [];
+      continue;
+    }
+    // A repeated node is one physical station: keep the run going without lengthening it.
+    if (run.length > 0 && run[run.length - 1]!.id === node.id) continue;
+    run = [...run, { id: node.id, lng: node.longitude!, lat: node.latitude! }];
+    if (run.length > best.length) best = run;
+  }
+  return best;
+}
+
 // Position at fractional hop index t (0 .. coords.length-1): the integer part picks the hop segment,
 // the fraction interpolates within it. Constant time per hop, so long and short hops feel the same.
 export function posAtHop(coords: [number, number][], t: number): [number, number] {
