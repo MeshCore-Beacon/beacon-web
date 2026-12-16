@@ -272,8 +272,8 @@
         "poe": "PoE"
       },
       "height": "Hauteur",
-      "heightAgl": "{{value}} m au-dessus du sol",
-      "heightAsl": "{{value}} m au-dessus du niveau de la mer",
+      "heightAgl": "{{value}} m AGL",
+      "heightAsl": "{{value}} m ASL",
       "admins": "Administrateurs",
       "mmDefaultScope": "Portée par défaut",
       "range": "Distance de réception",
