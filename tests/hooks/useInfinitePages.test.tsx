@@ -29,6 +29,46 @@ beforeEach(resetPagePacer);
 afterEach(() => vi.useRealTimers());
 
 describe("useInfinitePages", () => {
+  it("does not page a disabled list even when the previous page is cached", async () => {
+    const queryFn = vi.fn().mockResolvedValue({ items: [row("a")], nextCursor: 1, hasMore: true });
+    const { result, rerender } = renderHook(
+      (enabled: boolean) => useInfinitePages({ queryKey: ["paused"], queryFn, getId: rowId, auto: false, enabled }),
+      { wrapper: wrapper(), initialProps: true },
+    );
+    await waitFor(() => expect(result.current.hasMore).toBe(true));
+    rerender(false);
+    act(() => result.current.loadMore());
+    expect(queryFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not interrupt a refresh or page from a stale cursor", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let finish!: () => void;
+    const delayed = new Promise<void>((resolve) => { finish = resolve; });
+    const queryFn = vi.fn()
+      .mockResolvedValueOnce({ items: [row("a")], nextCursor: 1, hasMore: true })
+      .mockImplementationOnce(async () => {
+        await delayed;
+        return { items: [row("b")], nextCursor: 2, hasMore: true };
+      })
+      .mockResolvedValue({ items: [row("c")], hasMore: false });
+    const { result } = renderHook(
+      () => useInfinitePages({ queryKey: ["refresh"], queryFn, getId: rowId, auto: false }),
+      { wrapper: wrapperWith(client) },
+    );
+    await waitFor(() => expect(result.current.hasMore).toBe(true));
+    act(() => { void client.invalidateQueries({ queryKey: ["refresh"] }); });
+    await waitFor(() => expect(result.current.isPaging).toBe(true));
+    act(() => result.current.loadMore());
+    finish();
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(result.current.items).toEqual([row("b")]));
+    act(() => { result.current.loadMore(); result.current.loadMore(); });
+    await waitFor(() => expect(result.current.items).toEqual([row("b"), row("c")]));
+    expect(queryFn).toHaveBeenCalledTimes(3);
+    expect(queryFn).toHaveBeenLastCalledWith({ cursor: 2 }, expect.any(AbortSignal));
+  });
+
   it("auto-chains pages, concatenates items, and forwards the prev page's nextCursor", async () => {
     const queryFn = vi.fn();
     queryFn
