@@ -4,6 +4,7 @@ import {
   shouldRetryQuery,
   transientWaitMs,
   queryRetryDelay,
+  rateLimitWaitMs,
   noteRateLimited,
   noteRequestOk,
   getRateLimitedUntil,
@@ -92,6 +93,23 @@ describe("transientWaitMs / queryRetryDelay", () => {
 });
 
 describe("rate-limit store", () => {
+  it("keeps a shorter 429 retry behind the remaining shared wait", () => {
+    vi.useFakeTimers();
+    noteRateLimited(60_000);
+    vi.advanceTimersByTime(5_000);
+    noteRateLimited(2_000);
+    const error = { status: 429, retryAfterMs: 2_000 };
+
+    expect(queryRetryDelay(0, error)).toBe(55_000);
+    expect(rateLimitWaitMs(error)).toBe(55_000);
+    expect(rateLimitWaitMs({ status: 429 })).toBe(55_000);
+    expect(queryRetryDelay(0, { status: 503, retryAfterMs: 2_000 })).toBe(2_000);
+    vi.advanceTimersByTime(54_000);
+    expect(rateLimitWaitMs(error)).toBe(2_000);
+    vi.advanceTimersByTime(1_000);
+    expect(rateLimitWaitMs({ status: 429 })).toBe(RATE_LIMIT_DEFAULT_MS);
+  });
+
   it("starts un-limited", () => {
     expect(getRateLimitedUntil()).toBeNull();
     expect(isRateLimited()).toBe(false);
