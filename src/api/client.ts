@@ -392,6 +392,7 @@ export async function getObserverDirectoryPage(params: ObserverDirectoryRequest,
 export function getObserversPage(
   iatas: string[] | undefined,
   params?: { cursor?: number; pageCursor?: string; limit?: number; type?: string; broker?: string; status?: string; name?: string },
+  signal?: AbortSignal,
 ): Promise<CursorPage<ObserverSummary>> {
   if (noIatas(iatas)) return Promise.resolve(emptyPage());
   return request("/observers", {
@@ -403,7 +404,7 @@ export function getObserversPage(
     broker: params?.broker,
     status: params?.status,
     name: params?.name,
-  });
+  }, signal);
 }
 
 export function getNode(nodeId: string, signal?: AbortSignal): Promise<Node> {
