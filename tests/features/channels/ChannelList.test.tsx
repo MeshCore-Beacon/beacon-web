@@ -68,6 +68,29 @@ afterEach(() => {
 });
 
 describe("channel directory", () => {
+  it("cancels each directory read only after its last subscriber leaves", async () => {
+    const first = pending();
+    keyed(first.promise);
+    const view = show();
+    const second = show(view.client);
+    await waitFor(() => expect(calls("true")).toHaveLength(1));
+    const signal = fetchMock.mock.calls[0][1]?.signal;
+    second.unmount();
+    expect(signal?.aborted).toBe(false);
+    view.unmount();
+    expect(signal?.aborted).toBe(true);
+
+    keyed(page([channel(1, "Public")]));
+    others(pending().promise);
+    const next = show();
+    fireEvent.click(await screen.findByRole("button", { name: "Load other channels" }));
+    await waitFor(() => expect(calls("false")).toHaveLength(1));
+    const otherSignal = fetchMock.mock.calls.at(-1)?.[1]?.signal;
+    expect(otherSignal?.aborted).toBe(false);
+    next.unmount();
+    expect(otherSignal?.aborted).toBe(true);
+  });
+
   it("lists every keyed channel up front and leaves the rest behind a button", async () => {
     keyed(page([channel(1, "Public"), channel(2, "First")], 5000), page([channel(3, "Last")]));
     show();

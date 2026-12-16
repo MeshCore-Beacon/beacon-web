@@ -76,7 +76,7 @@ export function MessagePanel({ channel, heardCounts, iatas, regionKey, onAnalyze
   const scopeNames = useScopes(scope);
   const { data, isLoading, isError, isFetching, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ["channel-messages", channel?.id, regionKey, scope],
-    queryFn: ({ pageParam }) => getChannelMessagesPage(channel!.id, { iatas, cursor: pageParam, limit: 50, scope }),
+    queryFn: ({ pageParam, signal }) => getChannelMessagesPage(channel!.id, { iatas, cursor: pageParam, limit: 50, scope }, signal),
     getNextPageParam: (last) => last.hasMore ? last.nextCursor ?? undefined : undefined,
     initialPageParam: undefined as number | undefined,
     enabled: channel !== null,

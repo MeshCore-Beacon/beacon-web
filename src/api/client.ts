@@ -163,7 +163,7 @@ export function getRegion(regionId: number): Promise<Region> {
 }
 
 // Preserve the server cursor rather than deriving it from the displayed channel order.
-export function getChannels(params?: { iatas?: string[]; limit?: number; cursor?: number | string; keyKnown?: boolean }): Promise<ChannelPage> {
+export function getChannels(params?: { iatas?: string[]; limit?: number; cursor?: number | string; keyKnown?: boolean }, signal?: AbortSignal): Promise<ChannelPage> {
   if (noIatas(params?.iatas)) return Promise.resolve(emptyPage());
   const iatas = params?.iatas ?? [];
   return request("/channels", {
@@ -173,7 +173,7 @@ export function getChannels(params?: { iatas?: string[]; limit?: number; cursor?
     cursor: typeof params?.cursor === "number" ? params.cursor : undefined,
     pageCursor: typeof params?.cursor === "string" ? params.cursor : undefined,
     keyKnown: params?.keyKnown === undefined ? undefined : String(params.keyKnown),
-  });
+  }, signal);
 }
 
 // Channel messages come back as { items } ordered id DESC, so the last row is the page's oldest
@@ -182,6 +182,7 @@ export function getChannels(params?: { iatas?: string[]; limit?: number; cursor?
 export async function getChannelMessagesPage(
   channelId: number,
   params?: { iatas?: string[]; cursor?: number; limit?: number; scope?: string },
+  signal?: AbortSignal,
 ): Promise<CursorPage<ChannelMessage>> {
   if (noIatas(params?.iatas)) return emptyPage();
   const limit = params?.limit ?? DEFAULT_PAGE_SIZE;
@@ -190,7 +191,7 @@ export async function getChannelMessagesPage(
     cursor: params?.cursor,
     limit,
     scope: params?.scope || undefined,
-  });
+  }, signal);
   if (typeof page.hasMore === "boolean") return { items: page.items, nextCursor: page.nextCursor ?? null, hasMore: page.hasMore };
   return toCursorPage(page.items, limit, (m) => m.id);
 }
