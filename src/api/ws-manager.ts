@@ -190,6 +190,8 @@ export class WsManager {
         // FIXME: should probably log parse failures somewhere
         return;
       }
+      if (msg?.v !== 1) return;
+      if (msg.type === "event" && (msg.data == null || typeof msg.data !== "object" || Array.isArray(msg.data))) return;
       this.handleMessage(msg);
     };
 

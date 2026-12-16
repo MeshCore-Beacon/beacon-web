@@ -82,6 +82,29 @@ describe("WsManager", () => {
     expect(mgr.getStatus()).toBe("connected");
   });
 
+  it("ignores incomplete or unsupported frames and keeps delivering valid events", () => {
+    const handler = vi.fn();
+    const mgr = new WsManager("ws://test/ws");
+    mgr.onPacketObservation(handler);
+    mgr.connect({ iatas: ["YOW"] });
+    const ws = MockWebSocket.instances[0]!;
+    ws.simulateOpen();
+
+    ws.simulateMessage(null);
+    ws.simulateMessage({ v: 2, type: "hello" });
+    expect(ws.sent).toHaveLength(0);
+    ws.simulateMessage({ v: 1, type: "hello", serverTime: 123, connectionId: "abc" });
+    const event = { v: 1, type: "event", event: "packetObservation" };
+    for (const data of [undefined, null, [], 0, "text"]) ws.simulateMessage({ ...event, data });
+    ws.simulateMessage({ ...event, v: 2, data: {} });
+    const data = { packetHash: "abc123", packet: {}, observation: {} };
+    ws.simulateMessage({ ...event, data });
+
+    expect(handler).toHaveBeenCalledOnce();
+    expect(handler).toHaveBeenCalledWith(data);
+    mgr.disconnect();
+  });
+
   it("calls packet handler on packetObservation event", () => {
     const handler = vi.fn();
     const mgr = new WsManager("ws://test/ws");
