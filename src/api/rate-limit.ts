@@ -44,7 +44,10 @@ export const queryRetryDefaults = { retry: shouldRetryQuery, retryDelay: queryRe
 export function rateLimitWaitMs(error: unknown): number | undefined {
   const e = error as { status?: unknown; retryAfterMs?: unknown } | null;
   if (e?.status !== 429) return undefined;
-  return typeof e.retryAfterMs === "number" ? e.retryAfterMs : RATE_LIMIT_DEFAULT_MS;
+  const wait = typeof e.retryAfterMs === "number" ? e.retryAfterMs : RATE_LIMIT_DEFAULT_MS;
+  // A shorter 429 from another in-flight request cannot end the shared pause early.
+  const remaining = limitedUntil === null ? 0 : limitedUntil - Date.now();
+  return Math.max(wait, remaining);
 }
 
 // App-wide "the API is throttling us" flag: fed by the fetch wrapper, read by the header badge.
