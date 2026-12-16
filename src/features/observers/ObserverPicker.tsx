@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { getObserversPage } from "../../api/client";
 import { useRegion } from "../../hooks/useRegion";
@@ -18,13 +18,14 @@ function PickerPanel({ id, onPick, excludeId, label }: { id: string; onPick: (id
   }, [query]);
   const options = useQuery({
     queryKey: ["observer-picker", regionKey, q],
-    queryFn: () => getObserversPage(iatas, { name: q || undefined, limit: 50 }),
+    queryFn: ({ signal }) => getObserversPage(iatas, { name: q || undefined, limit: 50 }, signal),
     enabled: isResolved !== false,
     staleTime: 30_000,
-    placeholderData: keepPreviousData,
   });
-  const rows = (options.data?.items ?? []).filter((o) => o.id !== excludeId);
-  const status = options.isPending ? t("common.loading") : options.isError ? null : rows.length === 0 ? t("observerPage.noMatches") : null;
+  // The text changes before the debounced search key. Never accept the old first row.
+  const waiting = isResolved === false || query.trim() !== q;
+  const rows = waiting ? [] : (options.data?.items ?? []).filter((o) => o.id !== excludeId);
+  const status = waiting || options.isPending ? t("common.loading") : options.isError ? null : rows.length === 0 ? t("observerPage.noMatches") : null;
 
   return (
     <>
@@ -63,7 +64,7 @@ function PickerPanel({ id, onPick, excludeId, label }: { id: string; onPick: (id
         })}
       </div>
       {status && <div role="status" className="px-2.5 py-2 font-mono text-[11px] text-text-dim">{status}</div>}
-      {options.isError && (
+      {!waiting && options.isError && (
         <button type="button" onClick={() => void options.refetch()} className="w-full px-2.5 py-2 text-left font-mono text-[11px] text-danger">
           {t("common.loadFailed")} · {t("observerPage.retry")}
         </button>

@@ -99,7 +99,7 @@ describe("observer comparison", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: /^Observer A:/ }));
     fireEvent.change(screen.getByRole("searchbox", { name: /Observer A/ }), { target: { value: "Distant station" } });
-    await waitFor(() => expect(getObserversPage).toHaveBeenCalledWith(["YVR"], { name: "Distant station", limit: 50 }));
+    await waitFor(() => expect(getObserversPage).toHaveBeenCalledWith(["YVR"], { name: "Distant station", limit: 50 }, expect.any(AbortSignal)));
   });
 
   it("keeps applied result labels when the draft selection changes", async () => {
