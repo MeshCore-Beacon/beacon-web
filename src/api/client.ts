@@ -410,9 +410,9 @@ export function getNode(nodeId: string, signal?: AbortSignal): Promise<Node> {
   return request(`/nodes/${nodeId}`, undefined, signal);
 }
 
-export function getLatestNodeTelemetry(iatas: string[] | undefined): Promise<{ generatedAt: number; items: NodeLatestReading[] }> {
+export function getLatestNodeTelemetry(iatas: string[] | undefined, signal?: AbortSignal): Promise<{ generatedAt: number; items: NodeLatestReading[] }> {
   if (noIatas(iatas)) return Promise.resolve({ generatedAt: Date.now(), items: [] });
-  return request("/nodes/telemetry/latest", { iatas: iatasParam(iatas) });
+  return request("/nodes/telemetry/latest", { iatas: iatasParam(iatas) }, signal);
 }
 
 export function getNodeObservations(
