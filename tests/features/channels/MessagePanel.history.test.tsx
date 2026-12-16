@@ -37,7 +37,28 @@ it("keeps the first visible message anchored when a jump to the top starts an ol
 const channel: ChannelSummary = { id: 1, name: "Public", channelHash: "11", lastSeen: 2000, keyKnown: true, isHashtag: false };
 const latest: ChannelMessage = { id: 2, packetHash: "latest", channelHash: "11", senderName: "sender", content: "Current history", sentAt: 2000 };
 
-beforeEach(() => vi.mocked(getChannelMessagesPage).mockReset());
+beforeEach(() => {
+  vi.mocked(getChannelMessagesPage).mockReset();
+});
+
+it("cancels discarded history when changing channels or leaving the panel", async () => {
+  vi.mocked(getChannelMessagesPage).mockImplementation(() => new Promise(() => {}));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const panel = (id: number) => (
+    <QueryClientProvider client={client}>
+      <MessagePanel channel={{ ...channel, id }} heardCounts={{}} regionKey="*" />
+    </QueryClientProvider>
+  );
+  const view = render(panel(1));
+  await waitFor(() => expect(getChannelMessagesPage).toHaveBeenCalledTimes(1));
+  view.rerender(panel(2));
+  await waitFor(() => expect(getChannelMessagesPage).toHaveBeenCalledTimes(2));
+  const calls = vi.mocked(getChannelMessagesPage).mock.calls;
+  expect(calls[0][2]?.aborted).toBe(true);
+  expect(calls[1][2]?.aborted).toBe(false);
+  view.unmount();
+  expect(calls[1][2]?.aborted).toBe(true);
+});
 
 async function atTop() {
   const { container } = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

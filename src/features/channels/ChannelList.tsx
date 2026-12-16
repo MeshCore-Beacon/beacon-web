@@ -98,7 +98,7 @@ export function ChannelList({ wsManager, onAnalyze }: ChannelListProps) {
   const keyedKey = useMemo(() => ["channels", regionKey, "keyed"], [regionKey]);
   const keyed = useInfiniteQuery({
     queryKey: keyedKey,
-    queryFn: ({ pageParam }) => getChannels({ iatas, cursor: pageParam, keyKnown: true, limit: KEYED_PAGE_SIZE }),
+    queryFn: ({ pageParam, signal }) => getChannels({ iatas, cursor: pageParam, keyKnown: true, limit: KEYED_PAGE_SIZE }, signal),
     initialPageParam: undefined as number | string | undefined,
     getNextPageParam: nextChannelPage,
     staleTime: 60_000,
@@ -107,7 +107,7 @@ export function ChannelList({ wsManager, onAnalyze }: ChannelListProps) {
   const keyedLoading = keyed.isLoading || regionPending;
   const others = useInfiniteQuery({
     queryKey: ["channels", regionKey, "other"],
-    queryFn: ({ pageParam }) => getChannels({ iatas, cursor: pageParam, keyKnown: false }),
+    queryFn: ({ pageParam, signal }) => getChannels({ iatas, cursor: pageParam, keyKnown: false }, signal),
     initialPageParam: undefined as number | string | undefined,
     getNextPageParam: nextChannelPage,
     staleTime: 60_000,
