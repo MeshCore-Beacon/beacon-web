@@ -26,8 +26,7 @@
 
 /* base resets */
 @layer base {
-  /* The shell is exactly one viewport tall and every pane scrolls itself, so the document never
-     should: an overlay that pokes past its pane must not make the whole page scroll or bounce. */
+  /* every pane scrolls itself, so an overlay poking past one must never scroll the page */
   html, body, #root {
     @apply h-full overflow-hidden overscroll-none;
   }
