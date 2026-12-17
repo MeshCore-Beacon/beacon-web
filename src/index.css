@@ -26,8 +26,10 @@
 
 /* base resets */
 @layer base {
+  /* The shell is exactly one viewport tall and every pane scrolls itself, so the document never
+     should: an overlay that pokes past its pane must not make the whole page scroll or bounce. */
   html, body, #root {
-    @apply h-full;
+    @apply h-full overflow-hidden overscroll-none;
   }
   body {
     @apply bg-bg-base text-text-normal font-sans text-[13px] leading-relaxed m-0;
