@@ -59,3 +59,11 @@ describe("Dropdown align", () => {
     expect(panel.className).not.toContain("right-0");
   });
 });
+
+describe("Dropdown scroll", () => {
+  it("keeps a scroll that reaches the end of the panel from moving the page behind it", () => {
+    render(<TestDropdown />);
+    fireEvent.click(screen.getByText("trigger"));
+    expect(screen.getByTestId("dropdown-panel").parentElement!.className).toContain("overscroll-contain");
+  });
+});

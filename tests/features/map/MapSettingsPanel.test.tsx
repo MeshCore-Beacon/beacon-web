@@ -119,3 +119,18 @@ describe("pollers only toggle", () => {
     expect(onPollersOnlyChange).toHaveBeenCalledWith(true);
   });
 });
+
+describe("map settings layout", () => {
+  // jsdom has no layout, so this pins the classes that keep a tall panel inside the map.
+  it("caps the open panel to the map's height and scrolls its settings inside it", async () => {
+    await i18n.changeLanguage("en");
+    mount();
+    const toggle = screen.getByRole("button", { name: /Map Settings/ });
+    if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+    const panel = toggle.parentElement!;
+    expect(panel.className).toContain("max-h-[calc(100%-1.5rem)]");
+    const body = toggle.nextElementSibling!;
+    expect(body.className).toContain("overflow-y-auto");
+    expect(body.className).toContain("overscroll-contain");
+  });
+});

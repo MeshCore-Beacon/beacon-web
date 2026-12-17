@@ -161,7 +161,7 @@ export function MultiSelectDropdown({ label, options, selected, onChange, search
             </button>
           </div>
 
-          <div className="max-h-64 overflow-y-auto" role="listbox" aria-multiselectable="true">
+          <div className="max-h-64 overflow-y-auto overscroll-contain" role="listbox" aria-multiselectable="true">
             {filtered.map((opt) => {
               const isSelected = selected.includes(opt.value);
               return (

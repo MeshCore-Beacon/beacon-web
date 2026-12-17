@@ -18,6 +18,12 @@ describe("MultiSelectDropdown", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(onWindowKey).not.toHaveBeenCalled();
   });
+
+  it("keeps a scroll that reaches the end of the list from moving the page behind it", () => {
+    render(<MultiSelectDropdown label="Types" options={[{ value: "a", label: "A" }]} selected={[]} onChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /Types/ }));
+    expect(screen.getByRole("listbox").className).toContain("overscroll-contain");
+  });
 });
 
 describe("MultiSelectDropdown search", () => {

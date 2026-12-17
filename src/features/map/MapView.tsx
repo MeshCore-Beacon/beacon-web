@@ -280,7 +280,7 @@ export function MapView({ wsManager, selectedNodeId, onSelectNode }: MapViewProp
   useMapPacketFlow(mapRef, isReady, packetFlow, wsManager, themeKey, regionKey, isDark, liveNodeIndex, onSelectNode);
 
   return (
-    <div className="relative flex flex-1 min-h-0">
+    <div className="relative flex flex-1 min-h-0 overflow-hidden">
       {/* Fill via flex-1, NOT absolute inset-0: maplibre adds .maplibregl-map { position: relative }
           to this element, which overrides Tailwind's `absolute` and would collapse inset-0 to 0
           height. data-dark drives the maplibre control theming in index.css. */}

@@ -116,12 +116,12 @@ export function MapSettingsPanel({
   };
 
   return (
-    <div className="absolute top-3 left-3 z-10 w-60 max-w-[calc(100vw-1.5rem)] bg-bg-raised border border-border rounded-md shadow-lg overflow-hidden font-mono">
+    <div className="absolute top-3 left-3 z-10 flex max-h-[calc(100%-1.5rem)] w-60 max-w-[calc(100vw-1.5rem)] flex-col bg-bg-raised border border-border rounded-md shadow-lg overflow-hidden font-mono">
       <button
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        className="flex items-center justify-between w-full px-3 py-2 text-[11px] uppercase tracking-wider text-text-dim hover:text-text-normal transition-colors cursor-pointer"
+        className="flex shrink-0 items-center justify-between w-full px-3 py-2 text-[11px] uppercase tracking-wider text-text-dim hover:text-text-normal transition-colors cursor-pointer"
       >
         <span className="flex items-center gap-1.5">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -136,7 +136,7 @@ export function MapSettingsPanel({
       </button>
 
       {open && (
-        <div className="border-t border-border-subtle">
+        <div className="min-h-0 overflow-y-auto overscroll-contain border-t border-border-subtle">
           <Section title={t("map.tiles")} first>
             <MapStyleSwitcher styleId={styleId} onChange={onStyleChange} className="w-full" />
           </Section>

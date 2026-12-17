@@ -26,8 +26,9 @@
 
 /* base resets */
 @layer base {
+  /* every pane scrolls itself, so an overlay poking past one must never scroll the page */
   html, body, #root {
-    @apply h-full;
+    @apply h-full overflow-hidden overscroll-none;
   }
   body {
     @apply bg-bg-base text-text-normal font-sans text-[13px] leading-relaxed m-0;
