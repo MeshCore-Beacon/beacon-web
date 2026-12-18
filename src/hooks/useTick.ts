@@ -7,35 +7,49 @@ import { useCallback, useSyncExternalStore } from "react";
 interface Ticker {
   time: number;
   listeners: Set<() => void>;
-  id: ReturnType<typeof setInterval> | null;
+  onVisibilityChange: () => void;
 }
 
 const tickers = new Map<number, Ticker>();
 
 function getTicker(intervalMs: number): Ticker {
-  let t = tickers.get(intervalMs);
-  if (!t) {
-    t = { time: Date.now(), listeners: new Set(), id: null };
-    tickers.set(intervalMs, t);
-  }
-  return t;
+  const existing = tickers.get(intervalMs);
+  if (existing) return existing;
+
+  let id: ReturnType<typeof setInterval> | undefined;
+  const tick = () => {
+    ticker.time = Date.now();
+    ticker.listeners.forEach((listener) => listener());
+  };
+  const ticker: Ticker = {
+    time: Date.now(),
+    listeners: new Set(),
+    onVisibilityChange() {
+      if (document.visibilityState === "hidden" || ticker.listeners.size === 0) {
+        clearInterval(id);
+        id = undefined;
+      } else if (id === undefined) {
+        id = setInterval(tick, intervalMs);
+        tick();
+      }
+    },
+  };
+  tickers.set(intervalMs, ticker);
+  return ticker;
 }
 
 function subscribe(intervalMs: number, listener: () => void): () => void {
   const t = getTicker(intervalMs);
   t.listeners.add(listener);
-  if (t.id === null) {
-    t.time = Date.now();
-    t.id = setInterval(() => {
-      t!.time = Date.now();
-      t!.listeners.forEach((l) => l());
-    }, intervalMs);
+  if (t.listeners.size === 1) {
+    document.addEventListener("visibilitychange", t.onVisibilityChange);
+    t.onVisibilityChange();
   }
   return () => {
     t.listeners.delete(listener);
-    if (t.listeners.size === 0 && t.id !== null) {
-      clearInterval(t.id);
-      t.id = null;
+    if (t.listeners.size === 0) {
+      document.removeEventListener("visibilitychange", t.onVisibilityChange);
+      t.onVisibilityChange();
     }
   };
 }
