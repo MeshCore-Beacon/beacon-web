@@ -7,10 +7,16 @@ export type CopyState = "idle" | "copied" | "failed";
 export function useCopyToClipboard(): { state: CopyState; copy: (text: string) => void } {
   const [state, setState] = useState<CopyState>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const attempt = useRef(0);
+  useEffect(() => () => {
+    attempt.current++;
+    clearTimeout(timer.current);
+  }, []);
 
   const copy = useCallback((text: string) => {
+    const current = ++attempt.current;
     const flash = (next: CopyState) => {
+      if (current !== attempt.current) return;
       setState(next);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setState("idle"), 1500);
