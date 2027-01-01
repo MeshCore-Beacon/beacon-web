@@ -11,14 +11,13 @@ Built with React 19, TypeScript, Tailwind CSS 4, TanStack Query, and TanStack Vi
 ## Deployment
 
 Beacon Web ships as a container image, `ghcr.io/meshcore-beacon/beacon-web`, and is deployed
-together with beacon-server. The compose files and walkthroughs are in
-[beacon-docs](https://github.com/MeshCore-Beacon/beacon-docs): the
-[all-in-one stack](https://github.com/MeshCore-Beacon/beacon-docs#deploy-the-all-in-one-stack)
-or the [split deployment](https://github.com/MeshCore-Beacon/beacon-docs/blob/main/docker-deployment-type2/README.md).
+together with beacon-server. The [Beacon documentation](https://mcbeacon.net/) covers the
+[all-in-one stack](https://mcbeacon.net/admin/install/one-server/)
+or the [split deployment](https://mcbeacon.net/admin/install/two-servers/).
 The `VITE_*` variables the container reads are listed in
-[Configuration](https://github.com/MeshCore-Beacon/beacon-docs/blob/main/docs/configuration.md#web-environment-variables).
+[Configuration](https://mcbeacon.net/reference/server/environment/#web-environment-variables).
 Image tags and versioning are in
-[Releases and versioning](https://github.com/MeshCore-Beacon/beacon-docs/blob/main/docs/releases.md).
+[Releases and versioning](https://mcbeacon.net/reference/releases/).
 
 ## Local Development
 
@@ -40,7 +39,7 @@ VITE_WS_URL=ws://localhost:5173/ws
 
 Without them the page talks to `localhost:8080` directly and the WebSocket is refused. Running
 the server itself is covered in the
-[shared contributor guide](https://github.com/MeshCore-Beacon/beacon-docs/blob/main/CONTRIBUTING.md#running-the-full-stack-locally).
+[shared contributor guide](https://mcbeacon.net/project/contributing/#running-the-full-stack-locally).
 
 ### Commands
 
@@ -88,10 +87,10 @@ src/
 
 ## Documentation
 
-- [API contract](https://github.com/MeshCore-Beacon/beacon-docs/blob/main/docs/api-contract.md): every REST, packet and WebSocket shape this app consumes
-- [High level design](https://github.com/MeshCore-Beacon/beacon-docs/blob/main/docs/high-level-design.md)
+- [API contract](https://mcbeacon.net/reference/api-contract/): every REST, packet and WebSocket shape this app consumes
+- [High level design](https://mcbeacon.net/reference/high-level-design/)
 - [Translations](docs/translations.md): adding a language
-- [Contributing](CONTRIBUTING.md), and the [shared workflow](https://github.com/MeshCore-Beacon/beacon-docs/blob/main/CONTRIBUTING.md) for branches, commits and releases
+- [Contributing](CONTRIBUTING.md), and the [shared workflow](https://mcbeacon.net/project/contributing/) for branches, commits and releases
 
 ## Contributing
 
