@@ -10,7 +10,7 @@ before opening a PR.
 
 Branches, the pull request flow, commit message format and the release process are the same
 for every Beacon repo and live in
-[beacon-docs/CONTRIBUTING.md](https://github.com/MeshCore-Beacon/beacon-docs/blob/main/CONTRIBUTING.md).
+[the shared contributor guide](https://mcbeacon.net/project/contributing/).
 In short: open or comment on an issue first, branch from `dev`, keep each PR to one change,
 write conventional commit messages, and open the PR against `dev`. Running this app against a
 local beacon-server is described there too.
@@ -107,7 +107,7 @@ Key patterns to understand before contributing:
 ## Releases
 
 The flow is in
-[Releases and versioning](https://github.com/MeshCore-Beacon/beacon-docs/blob/main/docs/releases.md#cutting-a-release).
+[Releases and versioning](https://mcbeacon.net/reference/releases/#cutting-a-release).
 The web-specific step is bumping `version` in `package.json`.
 
 ---
